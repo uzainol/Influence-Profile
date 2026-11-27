@@ -93,6 +93,13 @@
   .se .fill { position: absolute; left: 0; top: 0; bottom: 0; }
   .se .n { font-family: var(--head); font-weight: 700; font-size: 13px; text-align: right; }
   .se .grp { grid-column: 1 / -1; margin: 10px 0 2px; }
+  /* sort and search */
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { background: #2E9448; }
+  th.sortable.on { background: var(--ink); }
+  th .arr { display: inline-block; min-width: 12px; }
+  .findbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+  .findbar input { font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--ink); width: 100%; max-width: 420px; }
   /* move to cohort */
   .cohortbox { border: 1px solid var(--green); background: var(--tint); padding: 12px 16px; max-width: 760px; margin: 0 0 12px; display: none; }
   .cohortbox.open { display: block; }
@@ -339,8 +346,10 @@ function applyFilter() {
   render();
 }
 
+function visibleRows() { return VIEW === "bin" ? rows : shownRows; }
 function pickHead() {
-  const all = rows.length > 0 && rows.every((r) => SEL.has(r.id));
+  const vis = visibleRows();
+  const all = vis.length > 0 && vis.every((r) => SEL.has(r.id));
   return '<th class="pick"><input type="checkbox" id="pickAll" title="Select all shown"' + (all ? " checked" : "") + "></th>";
 }
 function pickCell(r) {
@@ -355,7 +364,8 @@ function refreshSelection() {
   if (!SEL.size) openCohortBox(false);
   document.querySelectorAll("input[data-pick]").forEach((c) => { c.closest("tr").classList.toggle("picked", c.checked); });
   const all = $("pickAll");
-  if (all) all.checked = rows.length > 0 && rows.every((r) => SEL.has(r.id));
+  const vis = visibleRows();
+  if (all) all.checked = vis.length > 0 && vis.every((r) => SEL.has(r.id));
 }
 
 function render() {
@@ -432,28 +442,90 @@ function render() {
   }
 
   html += '<div class="kicker">INDIVIDUAL RESULTS</div>'
+    + '<div class="findbar"><input id="find" type="search" placeholder="Search name, email, organisation…" title="Searches name, email, phone, organisation, designation, country and session" value="' + esc(FIND) + '" autocomplete="off" />'
+    + '<span class="note" id="findCount"></span>'
+    + (SORT.key !== "date" || SORT.dir !== -1 ? '<button class="btn ghost small" id="sortReset">RESET SORT</button>' : "") + '</div>'
     + selBar('<button class="btn ghost small" id="toCohort" data-needs-sel' + (SEL.size ? "" : " disabled") + '>⇄ MOVE TO COHORT</button>'
       + '<button class="btn danger small" id="toBin" data-needs-sel' + (SEL.size ? "" : " disabled") + '>🗑 MOVE TO BIN</button>')
     + cohortBox()
-    + '<div class="tablewrap"><table><thead><tr>' + pickHead()
-    + '<th>REPORT</th><th>DATE</th><th>SESSION</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>COUNTRY</th><th>DESIGNATION</th><th>ORGANISATION</th><th>CONSISTENCY</th><th>OUT OF</th>'
-    + TACTICS.map((t) => '<th title="' + t[1] + '">' + t[1].split(" ")[0] + '</th>').join("")
-    + '<th>CORE</th><th>SOFT</th><th>HARD</th><th>PROFILE</th><th>EDGE</th><th>DEVELOPMENT FOCUS</th></tr></thead><tbody>';
-  rows.forEach((r) => {
+    + '<p class="note" style="margin:0 0 8px">Click a column heading to sort. Click it again to reverse.</p>'
+    + '<div class="tablewrap"><table><thead><tr>' + pickHead() + '<th>REPORT</th>'
+    + SORT_COLS.map((c) => sortHead(c)).join("")
+    + '</tr></thead><tbody id="resBody"></tbody></table></div>';
+  $("content").innerHTML = html;
+  fillBody();
+}
+/* ---------- Sorting and search (table only; the summary above always covers the whole cohort) ---------- */
+let SORT = { key: "date", dir: -1 };  // newest first
+let FIND = "";
+let shownRows = [];
+const txt = (v) => String(v == null ? "" : v).trim();
+const SORT_COLS = [
+  { key: "date", label: "DATE", num: true, get: (r) => (r.date ? r.date.getTime() : null) },
+  { key: "session", label: "SESSION", get: (r) => txt(r.session) },
+  { key: "name", label: "NAME", get: (r) => txt(r.name) },
+  { key: "email", label: "EMAIL", get: (r) => txt(r.email) },
+  { key: "phone", label: "PHONE", get: (r) => txt(r.phone) },
+  { key: "country", label: "COUNTRY", get: (r) => txt(r.country) },
+  { key: "designation", label: "DESIGNATION", get: (r) => txt(r.designation) },
+  { key: "organisation", label: "ORGANISATION", get: (r) => txt(r.organisation) },
+  { key: "consistency", label: "CONSISTENCY", num: true, get: (r) => (r.consistencyPct == null ? null : Number(r.consistencyPct)) },
+  { key: "outof", label: "OUT OF", num: true, get: (r) => maxOf(r) },
+].concat(TACTICS.map((t) => ({ key: "l_" + t[0], label: t[1].split(" ")[0], title: t[1], num: true, get: (r) => (r.scores && r.scores[t[0]] != null ? Number(r.scores[t[0]]) * 4 / maxOf(r) : null) })))
+ .concat(["CORE", "SOFT", "HARD"].map((g) => ({ key: "g_" + g, label: g, num: true, get: (r) => (r.groupAvg && r.groupAvg[g] != null && r.groupAvg[g] !== "" ? Number(r.groupAvg[g]) : null) })))
+ .concat([
+  { key: "profile", label: "PROFILE", get: (r) => (profileOf(r) ? styleName(profileOf(r).style).replace(/^The /, "") : "") },
+  { key: "edge", label: "EDGE", get: (r) => (profileOf(r) ? leverName(profileOf(r).edge) : "") },
+  { key: "focus", label: "DEVELOPMENT FOCUS", get: (r) => txt(focusOf(r)) },
+]);
+function sortHead(c) {
+  const on = SORT.key === c.key;
+  const arrow = on ? (c.num ? (SORT.dir === -1 ? " ↓" : " ↑") : (SORT.dir === 1 ? " A→Z" : " Z→A")) : "";
+  const hint = c.num ? "Sort biggest first (click again for smallest first)" : "Sort A to Z (click again for Z to A)";
+  return '<th class="sortable' + (on ? " on" : "") + '" data-sort="' + c.key + '" title="' + esc((c.title ? c.title + ". " : "") + hint) + '">' + c.label + '<span class="arr">' + arrow + "</span></th>";
+}
+function sortedRows(list) {
+  const c = SORT_COLS.find((x) => x.key === SORT.key) || SORT_COLS[0];
+  const byDate = (a, b) => ((b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
+  return list.slice().sort((a, b) => {
+    const x = c.get(a), y = c.get(b);
+    const ex = x === null || x === "" || (typeof x === "number" && isNaN(x)), ey = y === null || y === "" || (typeof y === "number" && isNaN(y));
+    if (ex || ey) return ex && ey ? byDate(a, b) : ex ? 1 : -1;   // blanks always go last
+    const d = c.num ? x - y : x.localeCompare(y, "en", { sensitivity: "base", numeric: true });
+    return d ? d * SORT.dir : byDate(a, b);
+  });
+}
+function matchesFind(r) {
+  if (!FIND) return true;
+  const hay = [r.name, r.email, r.organisation, r.designation, r.country, r.session, r.phone].map(txt).join(" ").toLowerCase();
+  return hay.indexOf(FIND.toLowerCase().replace(/\s+/g, " ")) !== -1;
+}
+function rowHtml(r) {
     const g = r.groupAvg || {};
     const repCell = maxOf(r) === 4
       ? '<td><button class="rep" data-id="' + esc(r.id) + '">VIEW</button><button class="rep full" data-full="' + esc(r.id) + '"' + (FULL ? ' title="Full report"' : ' disabled title="Upload the full report content first"') + '>FULL</button></td>'
       : '<td class="num" title="Earlier 33-question version: report not available">—</td>';
-    html += '<tr' + (SEL.has(r.id) ? ' class="picked"' : "") + '>' + pickCell(r) + repCell + '<td>' + esc(fmtDate(r.date)) + '</td><td>' + esc(r.session || "—") + '</td><td>' + esc(r.name || "—") + '</td><td>' + esc(r.email || "—") + '</td><td>' + esc(r.phone || "—") + '</td><td>' + esc(r.country || "—") + '</td><td>' + esc(r.designation || "—") + '</td><td>' + esc(r.organisation || "—") + '</td>'
+    return '<tr' + (SEL.has(r.id) ? ' class="picked"' : "") + '>' + pickCell(r) + repCell + '<td>' + esc(fmtDate(r.date)) + '</td><td>' + esc(r.session || "—") + '</td><td>' + esc(r.name || "—") + '</td><td>' + esc(r.email || "—") + '</td><td>' + esc(r.phone || "—") + '</td><td>' + esc(r.country || "—") + '</td><td>' + esc(r.designation || "—") + '</td><td>' + esc(r.organisation || "—") + '</td>'
       + '<td class="num"' + ((r.consistencyPct || 0) < 80 ? ' style="color:#B23B3B" title="Below 80%: explore further in the debrief"' : '') + '>' + esc(r.consistencyPct) + '%' + ((r.consistencyPct || 0) < 80 ? ' · explore' : '') + loopCell(r) + '</td>'
       + '<td class="num">' + maxOf(r) + '</td>'
       + TACTICS.map((t) => '<td class="num">' + esc(r.scores ? r.scores[t[0]] : "") + '</td>').join("")
       + '<td class="num">' + esc(g.CORE) + '</td><td class="num">' + esc(g.SOFT) + '</td><td class="num">' + esc(g.HARD) + '</td>'
       + '<td>' + esc(profileOf(r) ? styleName(profileOf(r).style) : "—") + '</td><td>' + esc(profileOf(r) ? leverName(profileOf(r).edge) : "—") + '</td>'
       + '<td>' + esc(focusOf(r)) + '</td></tr>';
-  });
-  html += '</tbody></table></div>';
-  $("content").innerHTML = html;
+}
+function fillBody() {
+  shownRows = sortedRows(rows.filter(matchesFind));
+  const body = $("resBody"); if (!body) return;
+  body.innerHTML = shownRows.length ? shownRows.map(rowHtml).join("")
+    : '<tr><td colspan="40" class="note" style="padding:16px">No one matches “' + esc(FIND) + '”.</td></tr>';
+  if ($("findCount")) $("findCount").textContent = FIND ? "Showing " + shownRows.length + " of " + rows.length : rows.length + " people";
+  refreshSelection();
+}
+function setSort(key) {
+  const c = SORT_COLS.find((x) => x.key === key); if (!c) return;
+  if (SORT.key === key) SORT.dir = -SORT.dir;
+  else SORT = { key: key, dir: c.num ? -1 : 1 };  // numbers and dates: biggest/newest first; text: A to Z
+  render();
 }
 
 /* ---------- Recycle bin ----------
@@ -603,9 +675,16 @@ async function undoCohort(before) {
   } catch (e) { ruleError(e, "undo the move"); }
 }
 
+document.getElementById("content").addEventListener("input", (e) => {
+  if (e.target.id === "find") {
+    FIND = e.target.value.trim(); fillBody();
+    // Never act on people hidden by the search: untick anyone no longer shown.
+    const vis = new Set(shownRows.map((r) => r.id)); Array.from(SEL).forEach((id) => { if (!vis.has(id)) SEL.delete(id); }); refreshSelection();
+  }
+});
 document.getElementById("content").addEventListener("change", (e) => {
   const c = e.target;
-  if (c.id === "pickAll") { rows.forEach((r) => { if (c.checked) SEL.add(r.id); else SEL.delete(r.id); }); document.querySelectorAll("input[data-pick]").forEach((x) => { x.checked = c.checked; }); refreshSelection(); return; }
+  if (c.id === "pickAll") { visibleRows().forEach((r) => { if (c.checked) SEL.add(r.id); else SEL.delete(r.id); }); document.querySelectorAll("input[data-pick]").forEach((x) => { x.checked = c.checked; }); refreshSelection(); return; }
   if (c.id === "cohortPick") { const isNew = c.value === "__new"; $("cohortNew").style.display = isNew ? "" : "none"; $("cohortHint").style.display = isNew ? "" : "none"; if (isNew) $("cohortNew").focus(); return; }
   if (c.hasAttribute && c.hasAttribute("data-pick")) { const id = c.getAttribute("data-pick"); if (c.checked) SEL.add(id); else SEL.delete(id); refreshSelection(); }
 });
@@ -686,6 +765,9 @@ function openReport(id) {
 document.getElementById("content").addEventListener("click", (e) => {
   const t = e.target;
   if (t.id === "toBin") { moveToBin(Array.from(SEL)); return; }
+  const th = t.closest && t.closest("th[data-sort]");
+  if (th) { setSort(th.getAttribute("data-sort")); return; }
+  if (t.id === "sortReset") { SORT = { key: "date", dir: -1 }; render(); return; }
   if (t.id === "toCohort") { openCohortBox(!$("cohortBox").classList.contains("open")); return; }
   if (t.id === "cohortCancel") { openCohortBox(false); return; }
   if (t.id === "cohortGo") { const target = chosenCohort(); if (target !== null) moveToCohort(Array.from(SEL), target); return; }
@@ -705,7 +787,7 @@ function downloadCSV() {
     .concat(TACTICS.map((t) => t[1]))
     .concat(["CORE avg", "SOFT avg", "HARD avg", "Profile", "Strengths", "Edge", "Development focus", "Most-used levers", "Less-used levers", "Circular choices (lowered consistency)", "Record ID"]);
   const lines = [header.map(q).join(",")];
-  rows.forEach((r) => {
+  sortedRows(rows).forEach((r) => {
     const g = r.groupAvg || {};
     lines.push([fmtDate(r.date), r.session || "", r.name, r.email || "", r.phone || "", r.country || "", r.designation || "", r.organisation || "", r.consistencyPct, (r.consistencyPct || 0) >= 80 ? "Reliable (80%+)" : "Explore further (below 80%)", maxOf(r)]
       .concat(TACTICS.map((t) => (r.scores ? r.scores[t[0]] : "")))
