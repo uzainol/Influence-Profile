@@ -10,6 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="full-report.js"></script>
+<script src="cohort-report.js"></script>
 <style>
   :root {
     --white:#FFFFFF; --ink:#1A1A1A; --green:#36AA54; --muted:#5F656C;
@@ -27,6 +28,7 @@
   .kicker::before { content: ""; width: 8px; height: 8px; background: var(--green); }
   .btn { font-family: var(--head); font-weight: 700; font-size: 13px; letter-spacing: .14em; padding: 12px 20px; cursor: pointer; border: 1px solid var(--ink); background: var(--ink); color: var(--white); }
   .btn.ghost { background: var(--white); color: var(--ink); }
+  .btn.green { background: var(--green); border-color: var(--green); color: var(--white); }
   .btn.small { padding: 8px 14px; font-size: 11px; }
   .btn.danger { border-color: var(--red); background: var(--white); color: var(--red); }
   .btn.danger.solid { background: var(--red); color: var(--white); }
@@ -123,6 +125,7 @@
     <div class="row">
       <span class="note" id="who"></span>
       <select id="sessionFilter"><option value="__all">All sessions</option></select>
+      <button class="btn green" id="cohortReport" title="Group report for the session picked on the left">▤ COHORT REPORT</button>
       <button class="btn" id="csv">⤓ DOWNLOAD CSV</button>
       <button class="btn ghost" id="refresh">↻ REFRESH</button>
       <button class="btn ghost" id="binToggle">🗑 RECYCLE BIN</button>
@@ -233,6 +236,7 @@ if (FIREBASE_CONFIG.apiKey.indexOf("PASTE") !== -1) {
   $("signOut").onclick = () => auth.signOut();
   $("refresh").onclick = () => load(db);
   $("csv").onclick = downloadCSV;
+  $("cohortReport").onclick = openCohortReport;
   $("binToggle").onclick = () => { VIEW = VIEW === "bin" ? "results" : "bin"; SEL.clear(); updateBinButton(); applyFilter(); };
 
   auth.onAuthStateChanged((user) => {
@@ -279,6 +283,7 @@ function updateBinButton() {
   $("binToggle").textContent = VIEW === "bin" ? "← BACK TO RESULTS" : "🗑 RECYCLE BIN (" + binRows.length + ")";
   $("sessionFilter").style.display = VIEW === "bin" ? "none" : "";
   $("csv").style.display = VIEW === "bin" ? "none" : "";
+  $("cohortReport").style.display = VIEW === "bin" ? "none" : "";
 }
 
 /* 22-question version scores 0–4; the earlier 33-question version scored 0–6. */
@@ -752,6 +757,35 @@ function openFull(id) {
   if (!w) { $("error").textContent = "Your browser blocked the new tab. Allow pop-ups for this page and try again."; return; }
   writeFull(w, r);
 }
+
+/* ---------- Cohort (group) report ----------
+   Built by cohort-report.js from the results of the session picked in the filter (not the recycle bin,
+   and not narrowed by the search box). Group results only: no names, and nothing for fewer than 5 people. */
+let COHORT_REP = null;  // { rows, session, lang, client } for the cohort report that is open
+function writeCohortReport(w) {
+  w.document.open();
+  w.document.write(window.GIGCohortReport.build(COHORT_REP.rows, FULL, COHORT_REP.lang, { session: COHORT_REP.session, client: COHORT_REP.client }));
+  w.document.close();
+}
+function openCohortReport() {
+  if (VIEW !== "results") return;
+  if (!window.GIGCohortReport) { alert("cohort-report.js is missing. Upload it to the same GitHub folder as admin.html."); return; }
+  const sv = $("sessionFilter").value;
+  const n = window.GIGCohortReport.prepare(rows).rows.length, min = window.GIGCohortReport.MIN_GROUP;
+  if (n < min) { alert("A cohort report needs at least " + min + " participants. This selection has " + n + " (after leaving out repeat entries and older-version results)."); return; }
+  if (!FULL && !confirm("The full report content isn’t loaded, so the situations page will be left out. Continue anyway?")) return;
+  const w = window.open("", "_blank");
+  if (!w) { $("error").textContent = "Your browser blocked the new tab. Allow pop-ups for this page and try again."; return; }
+  COHORT_REP = { rows: rows.slice(), session: sv === "__all" ? "" : sv, lang: COHORT_REP ? COHORT_REP.lang : "en", client: null };
+  writeCohortReport(w);
+}
+/* Called by the BM | EN switch and the "Prepared for" box inside an open cohort report. */
+window.GIGRenderCohort = function (lang, w, client) {
+  if (!COHORT_REP) return;
+  COHORT_REP.lang = lang === "ms" ? "ms" : "en";
+  if (typeof client === "string") COHORT_REP.client = client.trim().slice(0, 80);
+  writeCohortReport(w);
+};
 
 /* Rebuild a participant's report: open the audit page with the saved answers in the
    URL fragment (never sent to any server). The page shows the report; use its Download PDF button to save it. */
