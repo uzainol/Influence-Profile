@@ -75,6 +75,24 @@
   .bin th { background: var(--muted); }
   .binnote { border: 1px solid var(--hair); background: #FAFAFA; padding: 12px 16px; max-width: 760px; margin: 0 0 14px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--white); font-size: 13px; padding: 10px 18px; z-index: 10; }
+  /* profile, strength and edge summary */
+  .stats.two-row { margin-top: 10px; }
+  .stats .mode { font-size: 15px; line-height: 1.25; padding-top: 6px; }
+  .mix { display: grid; grid-template-columns: 150px 1fr 74px; gap: 10px; align-items: center; margin-bottom: 7px; max-width: 720px; }
+  .mix .lbl { font-family: var(--head); font-weight: 700; font-size: 12.5px; }
+  .mix .lbl small { display: block; font-weight: 400; font-family: var(--body, Arial); font-size: 11px; color: var(--grey); letter-spacing: 0; }
+  .mix .track { height: 14px; background: var(--tint); border: 1px solid var(--hair); position: relative; }
+  .mix .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .mix.top .fill { background: var(--green); }
+  .mix .val { font-family: var(--head); font-weight: 700; font-size: 13px; text-align: right; white-space: nowrap; }
+  .se { display: grid; grid-template-columns: 190px 1fr 1fr; gap: 6px 14px; align-items: center; max-width: 760px; }
+  .se .h { font-family: var(--head); font-weight: 700; font-size: 10.5px; letter-spacing: .16em; color: var(--grey); }
+  .se .lbl { font-family: var(--head); font-weight: 700; font-size: 12.5px; }
+  .se .cell { display: grid; grid-template-columns: 1fr 30px; gap: 8px; align-items: center; }
+  .se .track { height: 12px; background: var(--tint); border: 1px solid var(--hair); position: relative; }
+  .se .fill { position: absolute; left: 0; top: 0; bottom: 0; }
+  .se .n { font-family: var(--head); font-weight: 700; font-size: 13px; text-align: right; }
+  .se .grp { grid-column: 1 / -1; margin: 10px 0 2px; }
   /* move to cohort */
   .cohortbox { border: 1px solid var(--green); background: var(--tint); padding: 12px 16px; max-width: 760px; margin: 0 0 12px; display: none; }
   .cohortbox.open { display: block; }
@@ -267,6 +285,41 @@ function focusOf(r) {
   return all.filter((t) => (Number(r.scores[t[0]]) || 0) === min)
     .map((t) => t[1].replace(/\w\S*/g, (w) => w.charAt(0) + w.slice(1).toLowerCase())).join(", ");
 }
+/* Style, strengths and edge, worked out from the saved scores with the SAME rules as the free report
+   (index.html): style from the families in the top set; strengths = every lever scoring 3–4, or the
+   top score(s) if none reach 3; edge = first lowest-scoring non-Hard lever (strengths moved last),
+   else the lowest Core lever. Only for the 22-question version (scores 0–4). */
+const STYLE_NAMES = [["builder", "The Builder", "Core"], ["connector", "The Connector", "Soft"], ["driver", "The Driver", "Hard"],
+  ["engager", "The Engager", "Core + Soft"], ["strategist", "The Strategist", "Core + Hard"], ["dealmaker", "The Dealmaker", "Soft + Hard"], ["adapter", "The Adapter", "All three"]];
+const PROFILE_CACHE = new WeakMap();
+function profileOf(r) {
+  if (!r.scores || maxOf(r) !== 4) return null;
+  if (PROFILE_CACHE.has(r)) return PROFILE_CACHE.get(r);
+  const scored = TACTICS.map((t, i) => ({ id: t[0], group: t[2], num: i, score: Number(r.scores[t[0]]) || 0 }));
+  const byDesc = scored.slice().sort((a, b) => b.score - a.score || a.num - b.num);
+  const vals = scored.map((s) => s.score), max = Math.max(...vals), min = Math.min(...vals);
+  let top = scored.filter((s) => s.score === max);
+  if (top.length === 1) { const rest = vals.filter((v) => v < max); if (rest.length) { const second = Math.max(...rest); top = top.concat(scored.filter((s) => s.score === second)); } }
+  const f = {}; top.forEach((s) => { f[s.group] = true; });
+  const style = f.CORE && f.SOFT && f.HARD ? "adapter" : f.CORE && f.SOFT ? "engager" : f.CORE && f.HARD ? "strategist" : f.SOFT && f.HARD ? "dealmaker" : f.CORE ? "builder" : f.SOFT ? "connector" : "driver";
+  const band = byDesc.filter((s) => s.score >= 3);
+  const strengths = band.length ? band : byDesc.filter((s) => s.score === max).slice(0, 3);
+  const sIds = strengths.map((s) => s.id);
+  const last = (list) => list.filter((s) => sIds.indexOf(s.id) < 0).concat(list.filter((s) => sIds.indexOf(s.id) >= 0));
+  const core = scored.filter((s) => s.group === "CORE"), coreMin = Math.min(...core.map((s) => s.score));
+  const edge = (last(scored.filter((s) => s.score === min && s.group !== "HARD"))[0] || last(core.filter((s) => s.score === coreMin))[0]).id;
+  const out = { style, strengths: sIds, edge };
+  PROFILE_CACHE.set(r, out);
+  return out;
+}
+function leverName(id) { const t = TACTICS.find((x) => x[0] === id); return t ? t[1].replace(/\w\S*/g, (w) => w.charAt(0) + w.slice(1).toLowerCase()) : id; }
+function styleName(key) { const s = STYLE_NAMES.find((x) => x[0] === key); return s ? s[1] : ""; }
+/* Most common value(s): every one tied at the highest count. */
+function modeOf(counts, nameFn) {
+  const best = Math.max(0, ...Object.values(counts));
+  if (!best) return ["—", 0];
+  return [Object.keys(counts).filter((k) => counts[k] === best).map(nameFn).join(", "), best];
+}
 function norm(r, id) { const v = r.scores ? Number(r.scores[id]) || 0 : 0; return v * 4 / maxOf(r); }
 
 function buildFilter() {
@@ -323,6 +376,23 @@ function render() {
     + '<div><b style="font-size:15px;line-height:1.2;padding-top:6px">' + esc(topTarget[0]) + '</b><small>MOST COMMON FOCUS (' + topTarget[1] + ')</small></div>'
     + '</div>';
 
+  // Profile, strengths and edge (22-question results only)
+  const prof = rows.map(profileOf).filter(Boolean), np = prof.length;
+  const styleCount = {}, strCount = {}, edgeCount = {};
+  STYLE_NAMES.forEach((s) => { styleCount[s[0]] = 0; });
+  TACTICS.forEach((t) => { strCount[t[0]] = 0; edgeCount[t[0]] = 0; });
+  prof.forEach((p) => { styleCount[p.style]++; p.strengths.forEach((id) => { strCount[id]++; }); edgeCount[p.edge]++; });
+  const mStyle = modeOf(styleCount, styleName), mStr = modeOf(strCount, leverName), mEdge = modeOf(edgeCount, leverName);
+  const pct = (k) => (np ? Math.round(k / np * 100) : 0);
+  if (np) {
+    html += '<div class="stats two-row">'
+      + '<div><b class="mode">' + esc(mStyle[0]) + '</b><small>MOST COMMON PROFILE (' + mStyle[1] + ')</small></div>'
+      + '<div><b class="mode">' + esc(mStr[0]) + '</b><small>MOST COMMON STRENGTH (' + mStr[1] + ')</small></div>'
+      + '<div><b class="mode">' + esc(mEdge[0]) + '</b><small>MOST COMMON EDGE (' + mEdge[1] + ')</small></div>'
+      + '</div>';
+    if (np < n) html += '<p class="note" style="margin:6px 0 0">Profile, strength and edge use the ' + np + ' results from the current 22-question version.</p>';
+  }
+
   const mixed = rows.some((r) => maxOf(r) === 6);
   html += '<div class="kicker">AVERAGE SCORE PER LEVER (0–4, BALANCE POINT 2)</div>';
   if (mixed) html += '<p class="note" style="margin:-4px 0 10px">Includes results from the earlier 33-question version, rescaled from 0–6 to 0–4.</p>';
@@ -336,6 +406,31 @@ function render() {
     });
   });
 
+  if (np) {
+    const maxStyle = Math.max(...Object.values(styleCount));
+    html += '<div class="kicker">PROFILE MIX · OUT OF THE 7 STYLES</div>';
+    STYLE_NAMES.forEach((s) => {
+      const k = styleCount[s[0]];
+      html += '<div class="mix' + (k && k === maxStyle ? " top" : "") + '"><span class="lbl">' + s[1] + '<small>' + s[2] + '</small></span>'
+        + '<span class="track"><span class="fill" style="width:' + (np ? k / np * 100 : 0).toFixed(1) + '%"></span></span>'
+        + '<span class="val">' + k + ' · ' + pct(k) + '%</span></div>';
+    });
+    const mx = Math.max(1, ...Object.values(strCount), ...Object.values(edgeCount));
+    html += '<div class="kicker">STRENGTHS AND EDGES BY LEVER</div>'
+      + '<p class="note" style="margin:-4px 0 10px">How many people have each lever as one of their strengths (scored 3–4), and as their edge (the lever their report asks them to grow). A person can have several strengths but one edge.</p>'
+      + '<div class="se"><span></span><span class="h">STRENGTH FOR</span><span class="h">EDGE FOR</span>';
+    ["CORE", "SOFT", "HARD"].forEach((g) => {
+      html += '<div class="grp">' + g + '</div>';
+      TACTICS.filter((t) => t[2] === g).forEach((t) => {
+        const a = strCount[t[0]], b = edgeCount[t[0]];
+        html += '<span class="lbl">' + t[1] + '</span>'
+          + '<span class="cell"><span class="track"><span class="fill" style="background:var(--ink);width:' + (a / mx * 100).toFixed(1) + '%"></span></span><span class="n">' + a + '</span></span>'
+          + '<span class="cell"><span class="track"><span class="fill" style="background:var(--green);width:' + (b / mx * 100).toFixed(1) + '%"></span></span><span class="n">' + b + '</span></span>';
+      });
+    });
+    html += '</div>';
+  }
+
   html += '<div class="kicker">INDIVIDUAL RESULTS</div>'
     + selBar('<button class="btn ghost small" id="toCohort" data-needs-sel' + (SEL.size ? "" : " disabled") + '>⇄ MOVE TO COHORT</button>'
       + '<button class="btn danger small" id="toBin" data-needs-sel' + (SEL.size ? "" : " disabled") + '>🗑 MOVE TO BIN</button>')
@@ -343,7 +438,7 @@ function render() {
     + '<div class="tablewrap"><table><thead><tr>' + pickHead()
     + '<th>REPORT</th><th>DATE</th><th>SESSION</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>COUNTRY</th><th>DESIGNATION</th><th>ORGANISATION</th><th>CONSISTENCY</th><th>OUT OF</th>'
     + TACTICS.map((t) => '<th title="' + t[1] + '">' + t[1].split(" ")[0] + '</th>').join("")
-    + '<th>CORE</th><th>SOFT</th><th>HARD</th><th>DEVELOPMENT FOCUS</th></tr></thead><tbody>';
+    + '<th>CORE</th><th>SOFT</th><th>HARD</th><th>PROFILE</th><th>EDGE</th><th>DEVELOPMENT FOCUS</th></tr></thead><tbody>';
   rows.forEach((r) => {
     const g = r.groupAvg || {};
     const repCell = maxOf(r) === 4
@@ -354,6 +449,7 @@ function render() {
       + '<td class="num">' + maxOf(r) + '</td>'
       + TACTICS.map((t) => '<td class="num">' + esc(r.scores ? r.scores[t[0]] : "") + '</td>').join("")
       + '<td class="num">' + esc(g.CORE) + '</td><td class="num">' + esc(g.SOFT) + '</td><td class="num">' + esc(g.HARD) + '</td>'
+      + '<td>' + esc(profileOf(r) ? styleName(profileOf(r).style) : "—") + '</td><td>' + esc(profileOf(r) ? leverName(profileOf(r).edge) : "—") + '</td>'
       + '<td>' + esc(focusOf(r)) + '</td></tr>';
   });
   html += '</tbody></table></div>';
@@ -607,13 +703,13 @@ function downloadCSV() {
   const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const header = ["Date", "Session", "Name", "Email", "Phone", "Country", "Designation", "Organisation", "Consistency %", "Consistency", "Scores out of"]
     .concat(TACTICS.map((t) => t[1]))
-    .concat(["CORE avg", "SOFT avg", "HARD avg", "Development focus", "Most-used levers", "Less-used levers", "Circular choices (lowered consistency)", "Record ID"]);
+    .concat(["CORE avg", "SOFT avg", "HARD avg", "Profile", "Strengths", "Edge", "Development focus", "Most-used levers", "Less-used levers", "Circular choices (lowered consistency)", "Record ID"]);
   const lines = [header.map(q).join(",")];
   rows.forEach((r) => {
     const g = r.groupAvg || {};
     lines.push([fmtDate(r.date), r.session || "", r.name, r.email || "", r.phone || "", r.country || "", r.designation || "", r.organisation || "", r.consistencyPct, (r.consistencyPct || 0) >= 80 ? "Reliable (80%+)" : "Explore further (below 80%)", maxOf(r)]
       .concat(TACTICS.map((t) => (r.scores ? r.scores[t[0]] : "")))
-      .concat([g.CORE, g.SOFT, g.HARD, focusOf(r), (r.strengths || []).join(", "), (r.blindSpots || []).join(", "), loopsOf(r).map((t) => t.concat([t[0]]).map(tName).join(" > ")).join("; "), r.id])
+      .concat([g.CORE, g.SOFT, g.HARD, profileOf(r) ? styleName(profileOf(r).style) : "", profileOf(r) ? profileOf(r).strengths.map(leverName).join(", ") : "", profileOf(r) ? leverName(profileOf(r).edge) : "", focusOf(r), (r.strengths || []).join(", "), (r.blindSpots || []).join(", "), loopsOf(r).map((t) => t.concat([t[0]]).map(tName).join(" > ")).join("; "), r.id])
       .map(q).join(","));
   });
   const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
