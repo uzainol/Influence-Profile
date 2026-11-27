@@ -75,6 +75,12 @@
   .bin th { background: var(--muted); }
   .binnote { border: 1px solid var(--hair); background: #FAFAFA; padding: 12px 16px; max-width: 760px; margin: 0 0 14px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--white); font-size: 13px; padding: 10px 18px; z-index: 10; }
+  /* move to cohort */
+  .cohortbox { border: 1px solid var(--green); background: var(--tint); padding: 12px 16px; max-width: 760px; margin: 0 0 12px; display: none; }
+  .cohortbox.open { display: block; }
+  .cohortbox .row2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .cohortbox select, .cohortbox input { font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--frame, #CBD0D4); background: var(--white); min-width: 220px; }
+  .cohortbox b { font-family: var(--head); letter-spacing: .14em; font-size: 12px; color: var(--green); }
   .toast button { margin-left: 12px; background: none; border: 0; color: #9FD3AE; font-weight: 700; cursor: pointer; font-size: 13px; text-decoration: underline; }
 </style>
 </head>
@@ -293,6 +299,7 @@ function selBar(buttons) {
 function refreshSelection() {
   if ($("selCount")) $("selCount").textContent = SEL.size + " SELECTED";
   document.querySelectorAll("[data-needs-sel]").forEach((b) => { b.disabled = SEL.size === 0; });
+  if (!SEL.size) openCohortBox(false);
   document.querySelectorAll("input[data-pick]").forEach((c) => { c.closest("tr").classList.toggle("picked", c.checked); });
   const all = $("pickAll");
   if (all) all.checked = rows.length > 0 && rows.every((r) => SEL.has(r.id));
@@ -330,7 +337,9 @@ function render() {
   });
 
   html += '<div class="kicker">INDIVIDUAL RESULTS</div>'
-    + selBar('<button class="btn danger small" id="toBin" data-needs-sel' + (SEL.size ? "" : " disabled") + '>🗑 MOVE TO BIN</button>')
+    + selBar('<button class="btn ghost small" id="toCohort" data-needs-sel' + (SEL.size ? "" : " disabled") + '>⇄ MOVE TO COHORT</button>'
+      + '<button class="btn danger small" id="toBin" data-needs-sel' + (SEL.size ? "" : " disabled") + '>🗑 MOVE TO BIN</button>')
+    + cohortBox()
     + '<div class="tablewrap"><table><thead><tr>' + pickHead()
     + '<th>REPORT</th><th>DATE</th><th>SESSION</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>COUNTRY</th><th>DESIGNATION</th><th>ORGANISATION</th><th>CONSISTENCY</th><th>OUT OF</th>'
     + TACTICS.map((t) => '<th title="' + t[1] + '">' + t[1].split(" ")[0] + '</th>').join("")
@@ -384,12 +393,12 @@ async function inBatches(ids, fn) {
     await batch.commit();
   }
 }
-function toast(msg, undoIds) {
+function toast(msg, undo) {
   const old = document.querySelector(".toast"); if (old) old.remove();
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
-  if (undoIds) {
+  if (undo) {
     const b = document.createElement("button"); b.textContent = "UNDO";
-    b.onclick = () => { t.remove(); restore(undoIds, true); };
+    b.onclick = () => { t.remove(); undo(); };
     t.appendChild(b);
   }
   document.body.appendChild(t);
@@ -397,7 +406,7 @@ function toast(msg, undoIds) {
 }
 function ruleError(e, what) {
   $("error").textContent = e && e.code === "permission-denied"
-    ? "Couldn’t " + what + ". Update your Firestore rules (the results section: update and delete lines), then try again."
+    ? "Couldn’t " + what + ". Update your Firestore rules (the results section: the update and delete lines), then try again."
     : "Couldn’t " + what + ": " + (e && e.message ? e.message : e);
 }
 async function moveToBin(ids) {
@@ -408,7 +417,7 @@ async function moveToBin(ids) {
   try {
     await inBatches(ids, (b, ref) => b.update(ref, { deleted: true, deletedAt: firebase.firestore.FieldValue.serverTimestamp() }));
     SEL.clear(); await load(DB);
-    toast(ids.length + " moved to the recycle bin.", ids);
+    toast(ids.length + " moved to the recycle bin.", () => restore(ids, true));
   } catch (e) { ruleError(e, "move to the bin"); }
 }
 async function restore(ids, quiet) {
@@ -435,9 +444,73 @@ async function deleteForever(ids, emptying) {
   } catch (e) { ruleError(e, "delete"); }
 }
 
+/* ---------- Move to cohort ----------
+   A cohort is the "session" saved with each result (from the ?session=NAME link). Moving changes only
+   that field; the Firestore rules allow the admin to change nothing else. */
+function cleanCohort(v) { return String(v || "").replace(/[^A-Za-z0-9 _.\-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60); }
+function cohortNames() {
+  const set = {};
+  liveRows.forEach((r) => { if (r.session) set[r.session] = (set[r.session] || 0) + 1; });
+  return Object.keys(set).sort((a, b) => a.localeCompare(b)).map((k) => [k, set[k]]);
+}
+function cohortBox() {
+  return '<div class="cohortbox" id="cohortBox"><b>MOVE TO COHORT</b>'
+    + '<p class="note" style="margin:6px 0 0">Choose where the ticked participants should go. The cohort is the name in the SESSION column and the session list above.</p>'
+    + '<div class="row2"><select id="cohortPick">'
+    + '<option value="">Choose a cohort…</option>'
+    + cohortNames().map((c) => '<option value="' + esc(c[0]) + '">' + esc(c[0]) + " (" + c[1] + ")</option>").join("")
+    + '<option value="__new">+ New cohort…</option>'
+    + '<option value="__none">No cohort (remove the session name)</option>'
+    + '</select><input id="cohortNew" placeholder="New cohort name, e.g. PLUS-Batch2" maxlength="60" style="display:none" /></div>'
+    + '<p class="note" id="cohortHint" style="margin:6px 0 0;display:none">Letters, numbers, spaces, dots, dashes and underscores only, up to 60 characters. Use the same name in the participant link (?session=NAME) if more people will join this cohort.</p>'
+    + '<div class="row2"><button class="btn small" id="cohortGo">MOVE</button><button class="btn ghost small" id="cohortCancel">CANCEL</button></div></div>';
+}
+function openCohortBox(open) {
+  const box = $("cohortBox"); if (!box) return;
+  box.classList.toggle("open", open);
+  if (open) { $("cohortPick").value = ""; $("cohortNew").value = ""; $("cohortNew").style.display = "none"; $("cohortHint").style.display = "none"; $("cohortPick").focus(); }
+}
+function chosenCohort() {
+  const v = $("cohortPick").value;
+  if (!v) { alert("Choose a cohort first."); return null; }
+  if (v === "__none") return "";
+  if (v !== "__new") return v;
+  const raw = $("cohortNew").value, name = cleanCohort(raw);
+  if (!name) { alert("Type a name for the new cohort."); $("cohortNew").focus(); return null; }
+  if (name !== raw.trim() && !confirm("Some characters can’t be used in a cohort name, so it will be saved as:\n\n  " + name + "\n\nContinue?")) return null;
+  return name;
+}
+async function moveToCohort(ids, target) {
+  const label = target || "No cohort";
+  const moving = ids.filter((id) => { const r = allRows.find((x) => x.id === id); return r && (r.session || "") !== target; });
+  if (!moving.length) { alert("Everyone ticked is already in " + label + "."); return; }
+  const skipped = ids.length - moving.length;
+  if (!confirm("Move " + moving.length + " participant" + (moving.length > 1 ? "s" : "") + " to " + (target ? "the cohort “" + target + "”" : "no cohort") + "?\n\n" + namesOf(moving)
+      + (skipped ? "\n\n(" + skipped + " already in " + label + " will stay as they are.)" : "")
+      + "\n\nTheir answers and scores don’t change. You can undo this straight after, or move them again later.")) return;
+  const before = {};
+  moving.forEach((id) => { const r = allRows.find((x) => x.id === id); before[id] = r.session || ""; });
+  $("error").textContent = "";
+  try {
+    await inBatches(moving, (b, ref) => b.update(ref, { session: target }));
+    SEL.clear(); await load(DB);
+    toast(moving.length + " moved to " + label + ".", () => undoCohort(before));
+  } catch (e) { ruleError(e, "move to the cohort"); }
+}
+async function undoCohort(before) {
+  const ids = Object.keys(before);
+  $("error").textContent = "";
+  try {
+    await inBatches(ids, (b, ref) => b.update(ref, { session: before[ref.id] }));
+    await load(DB);
+    toast("Move undone.");
+  } catch (e) { ruleError(e, "undo the move"); }
+}
+
 document.getElementById("content").addEventListener("change", (e) => {
   const c = e.target;
   if (c.id === "pickAll") { rows.forEach((r) => { if (c.checked) SEL.add(r.id); else SEL.delete(r.id); }); document.querySelectorAll("input[data-pick]").forEach((x) => { x.checked = c.checked; }); refreshSelection(); return; }
+  if (c.id === "cohortPick") { const isNew = c.value === "__new"; $("cohortNew").style.display = isNew ? "" : "none"; $("cohortHint").style.display = isNew ? "" : "none"; if (isNew) $("cohortNew").focus(); return; }
   if (c.hasAttribute && c.hasAttribute("data-pick")) { const id = c.getAttribute("data-pick"); if (c.checked) SEL.add(id); else SEL.delete(id); refreshSelection(); }
 });
 
@@ -517,6 +590,9 @@ function openReport(id) {
 document.getElementById("content").addEventListener("click", (e) => {
   const t = e.target;
   if (t.id === "toBin") { moveToBin(Array.from(SEL)); return; }
+  if (t.id === "toCohort") { openCohortBox(!$("cohortBox").classList.contains("open")); return; }
+  if (t.id === "cohortCancel") { openCohortBox(false); return; }
+  if (t.id === "cohortGo") { const target = chosenCohort(); if (target !== null) moveToCohort(Array.from(SEL), target); return; }
   if (t.id === "restore") { restore(Array.from(SEL)); return; }
   if (t.id === "forever") { deleteForever(Array.from(SEL)); return; }
   if (t.id === "emptyBin") { deleteForever(binRows.map((r) => r.id), true); return; }
