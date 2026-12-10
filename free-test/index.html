@@ -43,16 +43,11 @@ function setLang(l) {
 /* Firebase config lives in firebase-config.js (paste it there, not here). */
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || { apiKey: "PASTE" };
 
-/* TEST MODE (testing copy only): add ?test=1 to the link to show a button that fills in
-   placeholder details and skips straight to the questions. Results are still saved. */
-const TEST_MODE = (function () { try { return /[?&]test=1(&|$)/i.test(window.location.search); } catch (e) { return false; } })();
-
-/* Session tag from the link, e.g. ...?session=PLUS-Batch1 (test mode defaults to TEST) */
+/* Session tag from the link, e.g. ...?session=PLUS-Batch1 */
 const SESSION = (function () {
   try {
     const v = new URLSearchParams(window.location.search).get("session") || "";
-    const clean = v.replace(/[^A-Za-z0-9 _.\-]/g, "").trim().slice(0, 60);
-    return clean || (TEST_MODE ? "TEST" : "");
+    return v.replace(/[^A-Za-z0-9 _.\-]/g, "").trim().slice(0, 60);
   } catch (e) { return ""; }
 })();
 
@@ -798,23 +793,6 @@ function Intro(props) {
         </div>
       </div>
 
-      {TEST_MODE && (
-        <div style={{ marginTop: 28, border: "2px dashed #B23B3B", background: "#FFF6F6", padding: "16px 18px" }}>
-          <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 12, letterSpacing: "0.2em", color: "#B23B3B" }}>TEST MODE</div>
-          <p style={{ fontFamily: BODY, fontSize: 13, color: C.ink, lineHeight: 1.5, margin: "6px 0 0" }}>
-            Fills in placeholder details, ticks the privacy box and goes straight to the questions. Results are still saved, under the session <b>{SESSION}</b>.
-          </p>
-          <button onClick={function () {
-              const t = new Date(), hhmm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
-              props.setName("Test User " + hhmm);
-              props.setEmail("xxxx@xxxxx.com");
-              props.setDetails({ phone: "0123456789", country: "Malaysia", designation: "Test", organisation: "Test" });
-              props.onSkip();
-            }} onMouseDown={function (e) { e.preventDefault(); }}
-            style={Object.assign({}, btnPrimary, { marginTop: 12, background: "#B23B3B" })}>SKIP WITH TEST DETAILS →</button>
-        </div>
-      )}
-
       <div style={{ marginTop: 28 }}>
         <Kicker>{tx("YOUR DETAILS", "MAKLUMAT ANDA")}</Kicker>
         <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, margin: "8px 0 0" }}>{tx("All fields are required.", "Semua ruangan wajib diisi.")}</p>
@@ -1166,128 +1144,6 @@ function joinAnd(items) {
   items.forEach(function (it, i) { if (i > 0) out.push(i === items.length - 1 ? tx(" and ", " dan ") : ", "); out.push(it); });
   return out;
 }
-/* "You're ..." line above the style headline */
-const YOU_ARE_MS = { builder: "Anda seorang Pembina Komitmen", connector: "Anda seorang Pembina Hubungan", driver: "Anda seorang Penggerak",
-  engager: "Anda menggunakan Pengaruh Berasaskan Hubungan", strategist: "Anda seorang Ahli Strategi", dealmaker: "Anda seorang Perunding", adapter: "Anda seorang yang Fleksibel" };
-function youAre(key) { return LANG === "ms" ? YOU_ARE_MS[key] : "You\u2019re " + STYLES_EN[key].name.replace(/^The /, "the "); }
-/* One simple, practical tip for each lever (used for the untapped edge) */
-const EDGE_TIP = LANG === "ms" ? {
-  rational: "Sokong permintaan anda yang seterusnya dengan satu fakta atau contoh yang jelas.",
-  consultation: "Minta pandangan orang lain sebelum anda membuat keputusan.",
-  collaboration: "Tawarkan satu bantuan praktikal apabila anda meminta sesuatu.",
-  inspirational: "Terangkan mengapa kerja itu penting, bukan sekadar apa yang perlu dibuat.",
-  apprising: "Tunjukkan bagaimana permintaan anda turut membantu mereka.",
-  ingratiation: "Ucapkan terima kasih atas perkara khusus yang telah dilakukan, walaupun anda tidak memerlukan apa-apa.",
-  personal: "Beritahu orang yang anda percayai apabila sesuatu benar-benar penting bagi anda.",
-  exchange: "Tawarkan sesuatu sebagai balasan apabila anda meminta bantuan.",
-  pressure: "Apabila sesuatu benar-benar penting, persetujui tarikh akhir yang jelas dan buat susulan.",
-  legitimating: "Apabila orang lain kurang pasti, terangkan peraturan atau persetujuan di sebalik permintaan anda.",
-  coalition: "Untuk idea yang lebih besar, dapatkan sokongan seorang dua rakan sekerja yang dihormati lebih awal."
-} : {
-  rational: "Back up your next request with one clear fact or example.",
-  consultation: "Ask for people\u2019s ideas before you decide.",
-  collaboration: "Offer one practical bit of help when you ask for something.",
-  inspirational: "Tell people why the work matters, not just what to do.",
-  apprising: "Show people how your request helps them too.",
-  ingratiation: "Thank people for specific things they\u2019ve done, even when you don\u2019t need anything.",
-  personal: "Let people you trust know when something really matters to you.",
-  exchange: "Offer something back when you ask for help.",
-  pressure: "When something really matters, agree a clear deadline and follow up.",
-  legitimating: "When people are unsure, explain the rule or agreement behind your request.",
-  coalition: "For bigger ideas, get one or two respected colleagues on board early."
-};
-/* Plain-language write-up for each lever (used for the top strength) */
-const STRENGTH_PLAIN = LANG === "ms" ? {
-  rational: "Anda suka menjelaskan pemikiran anda dan menyokongnya dengan fakta. Orang lain mempercayai anda kerana mereka dapat melihat alasan anda. Ingat, fakta sahaja tidak selalu meyakinkan orang: dengar juga kebimbangan mereka.",
-  consultation: "Anda meminta pandangan orang lain sebelum membuat keputusan. Ini membuatkan mereka berasa didengari, jadi mereka lebih cenderung menyokong rancangan itu. Cuma jelaskan perkara yang masih boleh diubah dan yang sudah diputuskan.",
-  collaboration: "Anda menawarkan bantuan dan bekerja bersama orang lain. Ini menunjukkan anda turut terlibat, jadi lebih mudah untuk mereka bersetuju. Pastikan anda hanya menawarkan bantuan yang benar-benar mampu anda berikan.",
-  inspirational: "Anda mengaitkan kerja dengan tujuan yang lebih besar dan membangkitkan semangat orang lain. Semangat ini membantu mereka terus berusaha apabila keadaan sukar. Gandingkan dengan langkah pertama yang jelas supaya semangat itu menjadi tindakan.",
-  apprising: "Anda menunjukkan bagaimana permintaan anda turut membantu orang lain. Apabila mereka nampak manfaatnya, membantu menjadi pilihan mereka sendiri. Tanya apa yang benar-benar penting bagi setiap orang, jangan sekadar meneka.",
-  ingratiation: "Anda membuat orang lain berasa dihargai sebelum dan semasa membuat permintaan. Ini membina hubungan baik dan membuatkan mereka lebih terbuka kepada anda. Pastikan ia ikhlas, dan tunjukkan penghargaan walaupun anda tidak memerlukan apa-apa.",
-  personal: "Anda bergantung pada kepercayaan dan hubungan baik apabila memerlukan bantuan. Orang biasanya sudi membantu seseorang yang mereka percayai. Beri mereka ruang untuk menolak supaya hubungan itu kekal kukuh.",
-  exchange: "Anda menawarkan sesuatu sebagai balasan apabila meminta bantuan. Ini menjadikan urusan lebih adil, dan sesuai dengan rakan setara. Pastikan persetujuan itu adil dari sudut mereka juga, dan sentiasa tunaikan janji.",
-  pressure: "Anda menggunakan tarikh akhir yang jelas dan susulan untuk memastikan kerja siap. Ini membantu apabila masa terhad atau perkara itu sangat penting. Terangkan mengapa ia mendesak dan tanya apa halangannya, supaya orang tidak berasa ditekan.",
-  legitimating: "Anda merujuk kepada peraturan, persetujuan atau jawatan anda untuk menunjukkan permintaan itu wajar. Ini memberi kejelasan dan keyakinan. Terangkan sebab di sebalik peraturan itu supaya ia tidak terasa seperti anda sekadar menggunakan kuasa.",
-  coalition: "Anda mendapatkan sokongan orang lain untuk mengukuhkan idea anda. Sokongan yang luas membina keyakinan dan momentum. Pastikan mereka yang tidak bersetuju masih berasa bebas untuk bersuara."
-} : {
-  rational: "You like to explain your thinking and back it up with facts. People trust you because they can see your reasons. Remember that facts alone don\u2019t always win people over: listen to their concerns too.",
-  consultation: "You ask people for their ideas before you decide. This makes them feel heard, so they\u2019re more likely to support the plan. Just be clear about what can still change and what\u2019s already decided.",
-  collaboration: "You offer to help and work alongside people. It shows you\u2019re in it together, which makes it easier for them to say yes. Make sure you only offer what you can really give.",
-  inspirational: "You connect the work to a bigger purpose and get people excited. That energy keeps people going when things get hard. Pair it with a clear first step so the excitement turns into action.",
-  apprising: "You show people how your request helps them too. When they see what\u2019s in it for them, helping feels like their own choice. Check what really matters to each person, rather than guessing.",
-  ingratiation: "You make people feel appreciated before and while you ask. It builds goodwill and makes people more open to you. Keep it sincere, and show appreciation even when you don\u2019t need anything.",
-  personal: "You draw on trust and good relationships when you need help. People are often happy to help someone they trust. Make it easy for them to say no, so the relationship stays strong.",
-  exchange: "You offer something back when you ask for help. It keeps things fair, which works well with peers. Make sure the deal feels fair from their side too, and always keep your word.",
-  pressure: "You use clear deadlines and follow-ups to get things done. That helps when time is short or the stakes are high. Explain why it\u2019s urgent and ask what\u2019s in the way, so people don\u2019t just feel pushed.",
-  legitimating: "You point to rules, agreements or your role to show a request is proper. This gives people clarity and confidence. Explain the reason behind the rule, so it doesn\u2019t feel like you\u2019re just pulling rank.",
-  coalition: "You get others on board to back your ideas. Broad support builds confidence and momentum. Make sure people who disagree still feel free to speak up."
-};
-
-/* Plain-language write-up for each lever when it is an area of focus */
-const FOCUS_PLAIN = LANG === "ms" ? {
-  rational: "Ini bermaksud menyokong permintaan anda dengan fakta dan alasan yang jelas. Ia membantu orang lain mempercayai idea anda, terutamanya pihak atasan dan pelanggan.",
-  consultation: "Ini bermaksud meminta pandangan orang lain sebelum membuat keputusan. Orang lebih menyokong rancangan yang mereka bantu bentuk, jadi ia membina sokongan sebenar.",
-  collaboration: "Ini bermaksud menawarkan bantuan praktikal apabila anda meminta sesuatu. Ia menjadikan permintaan sebagai kerja berpasukan dan memudahkan orang bersetuju.",
-  inspirational: "Ini bermaksud mengaitkan kerja dengan tujuan yang lebih besar. Ia memberi semangat dan sebab untuk terus berusaha apabila keadaan sukar.",
-  apprising: "Ini bermaksud menunjukkan bagaimana sesuatu permintaan turut membantu orang lain. Apabila mereka nampak manfaatnya, membantu menjadi pilihan mereka sendiri.",
-  ingratiation: "Ini bermaksud menunjukkan penghargaan yang ikhlas. Ia membina hubungan baik, jadi orang lebih terbuka apabila anda memerlukan bantuan.",
-  personal: "Ini bermaksud meminta bantuan daripada orang yang anda percayai apabila sesuatu itu penting. Ia memberi peluang kepada orang lain untuk menyokong anda, dan selalunya mengukuhkan hubungan.",
-  exchange: "Ini bermaksud menawarkan sesuatu sebagai balasan apabila meminta bantuan. Ia menjadikan urusan lebih adil, terutamanya dengan rakan setara.",
-  pressure: "Ini bermaksud menetapkan tarikh akhir yang jelas dan membuat susulan. Anda tidak perlu kerap menggunakannya, tetapi ia membantu apabila sesuatu benar-benar perlu disiapkan.",
-  legitimating: "Ini bermaksud merujuk kepada peraturan, persetujuan atau jawatan di sebalik sesuatu permintaan. Ia memberi kepastian apabila orang kurang pasti sama ada patut bersetuju.",
-  coalition: "Ini bermaksud mendapatkan sokongan orang lain sebelum membuat permintaan besar. Sokongan rakan sekerja yang dihormati boleh membantu idea besar diterima."
-} : {
-  rational: "This means backing up your requests with facts and clear reasons. It helps people trust your ideas, especially senior people and clients.",
-  consultation: "This means asking for people\u2019s ideas before you decide. People support what they help to shape, so it builds real buy-in.",
-  collaboration: "This means offering practical help when you ask for something. It turns a request into teamwork and makes it easier to say yes.",
-  inspirational: "This means linking the work to a bigger purpose. It gives people energy and a reason to keep going when things get hard.",
-  apprising: "This means showing people how a request helps them too. When people see the benefit, helping becomes their own choice.",
-  ingratiation: "This means showing genuine appreciation. It builds goodwill, so people are more open when you need their help.",
-  personal: "This means asking people you trust for help when something matters. It lets others support you, and it often strengthens the relationship.",
-  exchange: "This means offering something back when you ask for help. It keeps things fair, which is especially useful with peers.",
-  pressure: "This means setting clear deadlines and following up. You don\u2019t need it often, but it helps when something really has to get done.",
-  legitimating: "This means pointing to the rule, agreement or role behind a request. It gives people certainty when they\u2019re unsure whether to say yes.",
-  coalition: "This means getting others on board before a big request. Support from respected colleagues can help a bigger idea land."
-};
-/* Colour for a lever score: 3–4 green, 2 grey, 0–1 black */
-function scoreColor(v) { return v >= 3 ? C.green : v === 2 ? C.grey : C.ink; }
-/* Table of the 11 levers by family, lowest score first */
-function FamilyTable(props) {
-  const order = { CORE: 0, SOFT: 1, HARD: 2 };
-  return (
-    <div style={{ marginTop: 22 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 18 }}>
-        {["CORE", "SOFT", "HARD"].map(function (g) {
-          const rows = props.scored.filter(function (s) { return s.group === g; }).sort(function (a, b) { return a.score - b.score || a.num - b.num; });
-          return (
-            <div key={g}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingBottom: 6, borderBottom: "2px solid " + C.ink }}>
-                <span style={{ width: 12, height: 12, background: FAMILY_FILL[g], border: "1px solid " + C.hairline }} />
-                <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 12, letterSpacing: "0.2em", color: C.ink }}>{FAMILY_NAME[g].toUpperCase()}</span>
-              </div>
-              {rows.map(function (s) {
-                const col = scoreColor(s.score);
-                return (
-                  <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, padding: "7px 0", borderBottom: "1px solid " + C.hairline }}>
-                    <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13.5, color: col }}>{niceName(s.name)}</span>
-                    <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 15, color: col, whiteSpace: "nowrap" }}>{s.score}<span style={{ fontSize: 11, fontWeight: 400 }}>/{MAX_SCORE}</span></span>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ fontFamily: BODY, fontSize: 12, color: C.muted, marginTop: 10, lineHeight: 1.8 }}>
-        {[[C.green, tx("3–4 often", "3–4 kerap")], [C.grey, tx("2 sometimes", "2 kadang-kadang")], [C.ink, tx("0–1 rarely", "0–1 jarang")]].map(function (k) {
-          return <span key={k[1]} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 16 }}><span style={{ width: 10, height: 10, borderRadius: "50%", background: k[0], display: "inline-block" }} />{k[1]}</span>;
-        })}
-        <span>{tx("Lowest score first in each family.", "Skor terendah dahulu dalam setiap kumpulan.")}</span>
-      </div>
-    </div>
-  );
-}
-
 function StyleBox(props) {
   const st = STYLES[props.styleKey];
   const move = function (s, idx) { return <span key={s.id}><b style={{ color: C.ink }}>{LEVER_PHRASE[s.id][idx]}</b> ({niceName(s.name)})</span>; };
@@ -1296,8 +1152,8 @@ function StyleBox(props) {
   return (
     <div style={{ marginTop: 22, background: C.tint, borderTop: "4px solid " + C.green, borderRadius: 10, padding: "24px 22px 24px" }}>
       <Kicker>{tx("YOUR INFLUENCE STYLE", "GAYA ANDA MEMPENGARUHI ORANG LAIN")}</Kicker>
-      <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: "clamp(26px, 7.5vw, 34px)", lineHeight: 1.05, color: C.ink, marginTop: 10, overflowWrap: "break-word" }}>{youAre(props.styleKey)}</div>
-      <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: "clamp(21px, 6vw, 25px)", lineHeight: 1.25, color: C.green, marginTop: 10 }}>{st.headline}</div>
+      <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 34, lineHeight: 1.05, color: C.ink, marginTop: 10 }}>{st.name}</div>
+      <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 19, lineHeight: 1.3, color: C.green, marginTop: 8 }}>{st.headline}</div>
       <p style={{ fontFamily: BODY, fontSize: 15, color: C.ink, lineHeight: 1.6, margin: "12px 0 0" }}>{st.desc}</p>
       <div style={{ height: 1, background: C.frame, margin: "18px 0 16px" }} />
       <div style={label}>{tx("Your signature moves", "Pendekatan utama anda")}</div>
@@ -1305,13 +1161,7 @@ function StyleBox(props) {
       <div style={Object.assign({}, label, { marginTop: 14 })}>{tx("People experience you as", "Cara orang lain mungkin melihat anda")}</div>
       <p style={para}>{st.people.charAt(0).toUpperCase() + st.people.slice(1)}</p>
       <div style={Object.assign({}, label, { marginTop: 14 })}>{tx("Your untapped edge", "Ruang untuk diperkembangkan")}</div>
-      <p style={para}>
-        {joinAnd(props.focus.map(function (s) { return <b key={s.id} style={{ color: C.ink }}>{niceName(s.name)}</b>; }))}
-        {props.focus.length > 1
-          ? tx(" are good ones to try next. Start with " + niceName(props.focus[0].name) + ": ", " sesuai untuk anda cuba seterusnya. Mulakan dengan " + niceName(props.focus[0].name) + ": ")
-          : tx(" is a good one to try next. ", " sesuai untuk anda cuba seterusnya. ")}
-        {EDGE_TIP[props.focus[0].id]}
-      </p>
+      <p style={para}>{joinAnd(props.focus.map(function (s) { return move(s, 1); }))}{tx(", a great place to stretch next. ", ", yang boleh anda cuba tingkatkan selepas ini. ")}{st.further}</p>
     </div>
   );
 }
@@ -1326,7 +1176,6 @@ function Results(props) {
   const signature = byDesc.slice(0, 3);
   const topScore = byDesc[0].score;
   const topStrengths = byDesc.filter(function (s) { return s.score === topScore; }).slice(0, 3);
-  const topPref = byDesc.filter(function (s) { return s.score === topScore; });   // every lever at the top score
   const blind = byDesc.slice().reverse().slice(0, 3);
   const core = scored.filter(function (s) { return s.group === "CORE"; });
   const lowestCore = core.slice().sort(function (a, b) { return a.score - b.score || a.num - b.num; })[0];
@@ -1351,13 +1200,8 @@ function Results(props) {
   const offerTop = strengthList.concat(byDesc).filter(function (s) { return s.id !== edgeLever.id; })[0];
   // With a flat profile every lever ties for lowest, so show two starting points instead of all 11.
   const focusShown = flatProfile ? nonHardFocus.slice(0, 2) : focusList;
-  const FAM_RANK = { CORE: 0, SOFT: 1, HARD: 2 };
-  const topPick = byDesc.slice(0, 2);
-  const focusPick = flatProfile ? focusShown
-    : scored.filter(function (s) { return !topPick.some(function (t) { return t.id === s.id; }); })
-        .sort(function (a, b) { return a.score - b.score || FAM_RANK[a.group] - FAM_RANK[b.group] || a.num - b.num; }).slice(0, 2);
   const focusAllCore = focusShown.every(function (f) { return f.group === "CORE"; });
-  const isFocus = function (id) { return focusPick.some(function (f) { return f.id === id; }); };
+  const isFocus = function (id) { return focusShown.some(function (f) { return f.id === id; }); };
   const gMean = function (g) { const gs = scored.filter(function (s) { return s.group === g; }); return gs.reduce(function (a, b) { return a + b.score; }, 0) / gs.length; };
   const means = { CORE: gMean("CORE"), SOFT: gMean("SOFT"), HARD: gMean("HARD") };
   const consistency = computeConsistency(answers);
@@ -1490,7 +1334,7 @@ function Results(props) {
           {tx("Your Influence", "Profil Gaya")}<br /><span style={{ color: C.green }}>{tx("Profile", "Mempengaruhi Anda")}</span>
         </h1>
         {/* 1. Style */}
-        <StyleBox styleKey={style.key} top={style.top} focus={focusPick} />
+        <StyleBox styleKey={style.key} top={style.top} focus={focusShown} />
 
         {saveState !== "off" && (
           <div style={{ marginTop: 16, fontFamily: BODY, fontSize: 12.5, color: saveState === "error" ? "#B23B3B" : C.muted }}>
@@ -1503,31 +1347,17 @@ function Results(props) {
         {/* 2. Core, Soft and Hard averages */}
         <div style={{ marginTop: 34 }}>
           <Kicker>{tx("YOUR THREE FAMILIES", "TIGA KUMPULAN PENDEKATAN")}</Kicker>
-          <p style={{ fontFamily: BODY, fontSize: 13.5, color: C.muted, lineHeight: 1.55, margin: "10px 0 0" }}>
-            {tx("Each number is your average for that family\u2019s levers, from 0 to 4. Around 1 means you rarely chose them, 2 means sometimes (the balance point), and 3 or more means often.",
-                "Setiap nombor ialah purata skor anda bagi pendekatan dalam kumpulan itu, daripada 0 hingga 4. Sekitar 1 bermaksud anda jarang memilihnya, 2 bermaksud kadang-kadang (titik tengah), dan 3 atau lebih bermaksud kerap.")}
+          <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "10px 0 0" }}>
+            {tx("Your average score in each family, out of 4. 2 is the balance point. Core levers build commitment, Soft levers draw on relationships, and Hard levers rely on authority, deadlines or allies.",
+                "Purata skor anda bagi setiap kumpulan, daripada 4. Skor 2 ialah titik tengah. Pendekatan Teras membina komitmen, pendekatan Lembut bergantung pada hubungan, dan pendekatan Keras bergantung pada kuasa, tarikh akhir atau sokongan pihak lain.")}
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", border: "1px solid " + C.hairline, marginTop: 14 }}>
             {["CORE", "SOFT", "HARD"].map(function (g, i) {
-              const m = means[g];
-              const word = m >= 2.5 ? tx("You lean on these", "Kerap digunakan") : m >= 1.5 ? tx("Balanced", "Seimbang") : tx("You use these less", "Kurang digunakan");
               return (
                 <div key={g} style={{ padding: "16px 8px", textAlign: "center", borderLeft: i === 0 ? "none" : "1px solid " + C.hairline, background: FAMILY_FILL[g] }}>
                   <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 11, letterSpacing: "0.2em", color: C.muted }}>{FAMILY_NAME[g].toUpperCase()}</div>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 30, color: m === maxMean ? C.green : C.ink, marginTop: 4 }}>{m.toFixed(1)}</div>
-                  <div style={{ fontFamily: BODY, fontSize: 11.5, color: C.ink, marginTop: 2, lineHeight: 1.3 }}>{word}</div>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ marginTop: 14 }}>
-            {[["CORE", tx("builds real commitment. It includes the four tactics Gary Yukl rates most effective at getting people genuinely on board.", "membina komitmen sebenar. Ia merangkumi empat taktik yang dinilai oleh Gary Yukl sebagai paling berkesan untuk mendapatkan sokongan yang tulus.")],
-              ["SOFT", tx("builds goodwill and trust. It works best with peers and your own team.", "membina muhibah dan kepercayaan. Ia paling sesuai dengan rakan setugas dan pasukan sendiri.")],
-              ["HARD", tx("helps when time is short or a rule applies. Use it sparingly: it usually wins compliance, not commitment.", "membantu apabila masa terhad atau ada peraturan yang perlu dipatuhi. Gunakan secara berhemah, kerana ia biasanya menghasilkan pematuhan, bukan komitmen.")]].map(function (r) {
-              return (
-                <div key={r[0]} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "7px 0", borderTop: "1px solid " + C.hairline }}>
-                  <span style={{ width: 12, height: 12, marginTop: 4, flexShrink: 0, background: FAMILY_FILL[r[0]], border: "1px solid " + C.frame }} />
-                  <p style={{ fontFamily: BODY, fontSize: 13.5, color: C.ink, lineHeight: 1.5, margin: 0 }}><b>{FAMILY_NAME[r[0]]}</b> {r[1]}</p>
+                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 30, color: means[g] === maxMean ? C.green : C.ink, marginTop: 4 }}>{means[g].toFixed(1)}</div>
+                  <div style={{ fontFamily: BODY, fontSize: 10.5, color: C.muted, marginTop: 2 }}>{tx("avg", "purata")} / {MAX_SCORE}</div>
                 </div>
               );
             })}
@@ -1542,54 +1372,16 @@ function Results(props) {
           </p>
           <Radar scored={scored} isFocus={isFocus} />
           <RadarLegend />
-          <FamilyTable scored={scored} />
         </div>
 
-        {/* 4. Top strengths: the two highest-scoring levers, in plain language */}
+        {/* 4. One strength: coaching review only */}
         <div style={{ border: "1px solid " + C.ink, borderRadius: 10, padding: "22px 22px 24px", marginTop: 30 }}>
-          <Kicker>{flatProfile ? tx("YOUR CHOICES", "PILIHAN ANDA") : tx(topPick.length > 1 ? "YOUR TOP STRENGTHS" : "YOUR TOP STRENGTH", "KEKUATAN UTAMA ANDA")}</Kicker>
-          <p style={{ fontFamily: BODY, fontSize: 15.5, color: C.ink, lineHeight: 1.55, margin: "12px 0 0" }}>
-            {flatProfile
-              ? tx("Based on Gary Yukl\u2019s 11 influence tactics, your choices were spread evenly across all of them, so no single preference stands out. You can draw on a wide range of approaches.",
-                   "Berdasarkan 11 taktik pengaruh Gary Yukl, pilihan anda tersebar secara sekata, jadi tiada satu kecenderungan yang menonjol. Anda boleh menggunakan pelbagai pendekatan.")
-              : <span>{tx("Based on Gary Yukl\u2019s 11 influence tactics, you have a preference for ", "Berdasarkan 11 taktik pengaruh Gary Yukl, anda lebih cenderung menggunakan ")}{joinAnd(topPick.map(function (s) { return <b key={s.id}>{niceName(s.name)}</b>; }))}.</span>}
-          </p>
-          {!flatProfile && topPick.map(function (s, i) {
-            return (
-              <div key={s.id} style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid " + C.hairline }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 22, color: C.ink }}>{s.name}</div>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.green, flexShrink: 0 }}>{s.score}/{MAX_SCORE}</div>
-                </div>
-                <p style={{ fontFamily: BODY, fontSize: 14.5, color: C.ink, lineHeight: 1.6, margin: "6px 0 0" }}>{STRENGTH_PLAIN[s.id]}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* 5. Areas of focus: the two lowest-scoring levers (Core first, then Soft, then Hard) */}
-        <div style={{ background: C.tint, border: "1px solid " + C.green, borderRadius: 10, padding: "22px 22px 24px", marginTop: 22 }}>
-          <Kicker>{tx(focusPick.length > 1 ? "YOUR AREAS OF FOCUS" : "YOUR AREA OF FOCUS", "FOKUS PERKEMBANGAN ANDA")}</Kicker>
-          <p style={{ fontFamily: BODY, fontSize: 15.5, color: C.ink, lineHeight: 1.55, margin: "12px 0 0" }}>
-            {flatProfile
-              ? tx("Your scores are even, so none stands out as less used. These two are good places to start.", "Skor anda sekata, jadi tiada yang menonjol sebagai kurang digunakan. Dua pendekatan ini sesuai untuk dimulakan.")
-              : tx("These are the tactics you chose least often. A low score isn\u2019t a weakness: it\u2019s a chance to widen your options.", "Ini ialah pendekatan yang paling jarang anda pilih. Skor rendah bukan kelemahan: ia peluang untuk meluaskan pilihan anda.")}
-          </p>
-          {focusPick.map(function (f) {
-            return (
-              <div key={f.id} style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid " + C.frame }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 22, color: C.ink }}>{f.name}</div>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.muted, flexShrink: 0 }}>{FAMILY_NAME[f.group].toUpperCase()} · {f.score}/{MAX_SCORE}</div>
-                </div>
-                <p style={{ fontFamily: BODY, fontSize: 14.5, color: C.ink, lineHeight: 1.6, margin: "6px 0 0" }}>{FOCUS_PLAIN[f.id]}</p>
-                <p style={{ fontFamily: BODY, fontSize: 14.5, color: C.ink, lineHeight: 1.6, margin: "6px 0 0" }}><b>{tx("Try this:", "Cuba ini:")}</b> {EDGE_TIP[f.id]}</p>
-              </div>
-            );
-          })}
-          {focusPick.some(function (f) { return f.group === "HARD"; }) && (
-            <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "14px 0 0" }}>{tx("Hard tactics work best in small doses, alongside the Core ones.", "Pendekatan Keras paling berkesan jika digunakan sedikit, bersama pendekatan Teras.")}</p>
-          )}
+          <Kicker>{tx("YOUR TOP STRENGTH", "KEKUATAN UTAMA ANDA")}</Kicker>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 14 }}>
+            <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 24, color: C.ink }}>{offerTop.name}</div>
+            <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.green, flexShrink: 0 }}>{offerTop.score}/{MAX_SCORE}</div>
+          </div>
+          <CoachLine label={tx("Your coaching review", "Ulasan untuk perkembangan anda")} text={COACH_STRENGTH[offerTop.id][0]} />
         </div>
       </div>
 
@@ -1882,8 +1674,7 @@ function App() {
       {(screen === "landing" || screen === "about" || screen === "intro") && <LangToggle />}
       {screen === "landing" && <Landing onBegin={function () { setScreen("intro"); }} onMore={function () { setScreen("about"); }} />}
       {screen === "about" && <About onBegin={function () { setScreen("intro"); }} onBack={function () { setScreen("landing"); }} />}
-      {screen === "intro" && <Intro name={name} setName={setName} email={email} setEmail={setEmail} details={details} setDetails={setDetails} onBack={function () { setScreen("landing"); }} onBegin={function () { setScreen("ready"); }}
-        onSkip={function () { setPage(0); setAnswers({}); setSession(buildSession()); setScreen("audit"); }} />}
+      {screen === "intro" && <Intro name={name} setName={setName} email={email} setEmail={setEmail} details={details} setDetails={setDetails} onBack={function () { setScreen("landing"); }} onBegin={function () { setScreen("ready"); }} />}
       {screen === "ready" && <Ready onBack={function () { setScreen("intro"); }} onDone={function () { setPage(0); setAnswers({}); setSession(buildSession()); setScreen("audit"); }} />}
       {screen === "audit" && <Audit session={session} answers={answers} setAnswers={setAnswers} page={page} setPage={setPage} onFinish={function () { setScreen("results"); }} />}
       {screen === "results" && <Results answers={answers} name={name} email={email} details={details} onRestart={function () { setAnswers({}); setPage(0); setName(""); setEmail(""); setDetails({ phone: "", country: LANG === "ms" ? "Malaysia" : "", designation: "", organisation: "" }); setSession(buildSession()); setScreen("intro"); }} />}
