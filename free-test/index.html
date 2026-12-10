@@ -43,11 +43,16 @@ function setLang(l) {
 /* Firebase config lives in firebase-config.js (paste it there, not here). */
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || { apiKey: "PASTE" };
 
-/* Session tag from the link, e.g. ...?session=PLUS-Batch1 */
+/* TEST MODE (testing copy only): add ?test=1 to the link to show a button that fills in
+   placeholder details and skips straight to the questions. Results are still saved. */
+const TEST_MODE = (function () { try { return new URLSearchParams(window.location.search).get("test") === "1"; } catch (e) { return false; } })();
+
+/* Session tag from the link, e.g. ...?session=PLUS-Batch1 (test mode defaults to TEST) */
 const SESSION = (function () {
   try {
     const v = new URLSearchParams(window.location.search).get("session") || "";
-    return v.replace(/[^A-Za-z0-9 _.\-]/g, "").trim().slice(0, 60);
+    const clean = v.replace(/[^A-Za-z0-9 _.\-]/g, "").trim().slice(0, 60);
+    return clean || (TEST_MODE ? "TEST" : "");
   } catch (e) { return ""; }
 })();
 
@@ -792,6 +797,23 @@ function Intro(props) {
           <span>{TACTICS[10].items[1]}</span>
         </div>
       </div>
+
+      {TEST_MODE && (
+        <div style={{ marginTop: 28, border: "2px dashed #B23B3B", background: "#FFF6F6", padding: "16px 18px" }}>
+          <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 12, letterSpacing: "0.2em", color: "#B23B3B" }}>TEST MODE</div>
+          <p style={{ fontFamily: BODY, fontSize: 13, color: C.ink, lineHeight: 1.5, margin: "6px 0 0" }}>
+            Fills in placeholder details, ticks the privacy box and goes straight to the questions. Results are still saved, under the session <b>{SESSION}</b>.
+          </p>
+          <button onClick={function () {
+              const t = new Date(), hhmm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+              props.setName("Test User " + hhmm);
+              props.setEmail("xxxx@xxxxx.com");
+              props.setDetails({ phone: "0123456789", country: "Malaysia", designation: "Test", organisation: "Test" });
+              props.onSkip();
+            }} onMouseDown={function (e) { e.preventDefault(); }}
+            style={Object.assign({}, btnPrimary, { marginTop: 12, background: "#B23B3B" })}>SKIP WITH TEST DETAILS →</button>
+        </div>
+      )}
 
       <div style={{ marginTop: 28 }}>
         <Kicker>{tx("YOUR DETAILS", "MAKLUMAT ANDA")}</Kicker>
@@ -1674,7 +1696,8 @@ function App() {
       {(screen === "landing" || screen === "about" || screen === "intro") && <LangToggle />}
       {screen === "landing" && <Landing onBegin={function () { setScreen("intro"); }} onMore={function () { setScreen("about"); }} />}
       {screen === "about" && <About onBegin={function () { setScreen("intro"); }} onBack={function () { setScreen("landing"); }} />}
-      {screen === "intro" && <Intro name={name} setName={setName} email={email} setEmail={setEmail} details={details} setDetails={setDetails} onBack={function () { setScreen("landing"); }} onBegin={function () { setScreen("ready"); }} />}
+      {screen === "intro" && <Intro name={name} setName={setName} email={email} setEmail={setEmail} details={details} setDetails={setDetails} onBack={function () { setScreen("landing"); }} onBegin={function () { setScreen("ready"); }}
+        onSkip={function () { setPage(0); setAnswers({}); setSession(buildSession()); setScreen("audit"); }} />}
       {screen === "ready" && <Ready onBack={function () { setScreen("intro"); }} onDone={function () { setPage(0); setAnswers({}); setSession(buildSession()); setScreen("audit"); }} />}
       {screen === "audit" && <Audit session={session} answers={answers} setAnswers={setAnswers} page={page} setPage={setPage} onFinish={function () { setScreen("results"); }} />}
       {screen === "results" && <Results answers={answers} name={name} email={email} details={details} onRestart={function () { setAnswers({}); setPage(0); setName(""); setEmail(""); setDetails({ phone: "", country: LANG === "ms" ? "Malaysia" : "", designation: "", organisation: "" }); setSession(buildSession()); setScreen("intro"); }} />}
