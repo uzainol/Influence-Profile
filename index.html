@@ -1333,8 +1333,15 @@ function Results(props) {
         <h1 style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: LANG === "ms" ? "clamp(30px, 9vw, 44px)" : 44, lineHeight: 1.0, color: C.ink, margin: "18px 0 0", overflowWrap: "break-word" }}>
           {tx("Your Influence", "Profil Gaya")}<br /><span style={{ color: C.green }}>{tx("Profile", "Mempengaruhi Anda")}</span>
         </h1>
-        {/* 1. Style */}
         <StyleBox styleKey={style.key} top={style.top} focus={focusShown} />
+        <p style={{ fontFamily: BODY, fontSize: 15, color: C.muted, lineHeight: 1.55, margin: "16px 0 0", maxWidth: 520 }}>
+          {LANG === "ms"
+            ? <span>Setiap pendekatan dibandingkan sebanyak empat kali. Skor 0 hingga 4 menunjukkan berapa kali pendekatan itu dipilih. <b>Skor 2 ialah titik tengah.</b> Kategori skor: <b>Jarang Dipilih</b> (0–1), <b>Mengikut Keadaan</b> (2) dan <b>Kecenderungan Utama</b> (3–4).</span>
+            : <span>Each lever’s score is how many of its four head-to-heads it won (0–4). <b>2 is the balance point.</b> Bands: <b>Underused</b> (0–1), <b>Situational</b> (2), <b>Signature</b> (3–4).</span>}
+        </p>
+        <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.55, margin: "12px 0 0", maxWidth: 560, paddingLeft: 12, borderLeft: "2px solid " + C.green }}>
+          <b style={{ color: C.ink }}>{tx("Reading your results.", "Cara memahami keputusan anda.")}</b> {tx("Your 22 choices share out a fixed 22 points across 11 levers, so a low score is relative to your other choices. The audit describes the preferences you showed in this exercise; it does not measure your actual influence skill or effectiveness. Check what you read against real examples before drawing conclusions.", "Sebanyak 22 mata diagihkan kepada 11 pendekatan berdasarkan pilihan anda. Oleh itu, skor rendah hanya bermakna pendekatan itu kurang kerap dipilih berbanding pendekatan lain. Penilaian ini menunjukkan kecenderungan anda semasa menjawab, bukan ukuran sebenar kemahiran atau keberkesanan anda. Pertimbangkan juga pengalaman sebenar sebelum membuat kesimpulan.")}
+        </p>
 
         {saveState !== "off" && (
           <div style={{ marginTop: 16, fontFamily: BODY, fontSize: 12.5, color: saveState === "error" ? "#B23B3B" : C.muted }}>
@@ -1344,27 +1351,22 @@ function Results(props) {
           </div>
         )}
 
-        {/* 2. Core, Soft and Hard averages */}
-        <div style={{ marginTop: 34 }}>
-          <Kicker>{tx("YOUR THREE FAMILIES", "TIGA KUMPULAN PENDEKATAN")}</Kicker>
-          <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "10px 0 0" }}>
-            {tx("Your average score in each family, out of 4. 2 is the balance point. Core levers build commitment, Soft levers draw on relationships, and Hard levers rely on authority, deadlines or allies.",
-                "Purata skor anda bagi setiap kumpulan, daripada 4. Skor 2 ialah titik tengah. Pendekatan Teras membina komitmen, pendekatan Lembut bergantung pada hubungan, dan pendekatan Keras bergantung pada kuasa, tarikh akhir atau sokongan pihak lain.")}
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", border: "1px solid " + C.hairline, marginTop: 14 }}>
-            {["CORE", "SOFT", "HARD"].map(function (g, i) {
-              return (
-                <div key={g} style={{ padding: "16px 8px", textAlign: "center", borderLeft: i === 0 ? "none" : "1px solid " + C.hairline, background: FAMILY_FILL[g] }}>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 11, letterSpacing: "0.2em", color: C.muted }}>{FAMILY_NAME[g].toUpperCase()}</div>
-                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 30, color: means[g] === maxMean ? C.green : C.ink, marginTop: 4 }}>{means[g].toFixed(1)}</div>
-                  <div style={{ fontFamily: BODY, fontSize: 10.5, color: C.muted, marginTop: 2 }}>{tx("avg", "purata")} / {MAX_SCORE}</div>
-                </div>
-              );
-            })}
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 20, padding: "16px 18px", border: "1px solid " + C.hairline }}>
+          <div style={{ flexShrink: 0, width: 92, textAlign: "center" }}>
+            <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 30, color: consistency.pct >= CONSISTENCY_RELIABLE ? C.green : C.ink }}>{consistency.pct}%</div>
+            <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 9.5, letterSpacing: "0.18em", color: C.grey }}>{tx("CONSISTENCY", "KETEKALAN JAWAPAN")}</div>
+          </div>
+          <div style={{ width: 1, alignSelf: "stretch", background: C.hairline }} />
+          <div>
+            <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 12, letterSpacing: "0.16em", color: C.ink }}>{cRead.label}</div>
+            <p style={{ fontFamily: BODY, fontSize: 12.5, color: C.muted, lineHeight: 1.5, margin: "5px 0 0" }}>{cRead.text}</p>
+            <p style={{ fontFamily: BODY, fontSize: 11.5, color: C.grey, lineHeight: 1.5, margin: "8px 0 0" }}>
+              {tx("Consistency shows how well your choices agree with each other across the 22 pairs. 80% or above means the profile can be treated as reliable.",
+                  "Ketekalan menunjukkan sejauh mana pilihan anda selaras antara satu sama lain dalam 22 pasangan. Skor 80% ke atas bermaksud profil ini boleh dianggap boleh dipercayai.")}
+            </p>
           </div>
         </div>
 
-        {/* 3. Influence web */}
         <div style={{ marginTop: 34 }}>
           <Kicker>{tx("YOUR INFLUENCE WEB", "CARTA GAYA MEMPENGARUHI ANDA")}</Kicker>
           <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "10px 0 0" }}>
@@ -1372,16 +1374,120 @@ function Results(props) {
           </p>
           <Radar scored={scored} isFocus={isFocus} />
           <RadarLegend />
+          <ScoreList scored={scored} isFocus={isFocus} />
         </div>
 
-        {/* 4. One strength: coaching review only */}
-        <div style={{ border: "1px solid " + C.ink, borderRadius: 10, padding: "22px 22px 24px", marginTop: 30 }}>
-          <Kicker>{tx("YOUR TOP STRENGTH", "KEKUATAN UTAMA ANDA")}</Kicker>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginTop: 14 }}>
-            <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 24, color: C.ink }}>{offerTop.name}</div>
-            <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.green, flexShrink: 0 }}>{offerTop.score}/{MAX_SCORE}</div>
+        <Rule style={{ margin: "26px 0 30px" }} />
+
+        {/* ---- TOP STRENGTH ---- */}
+        <div style={{ border: "1px solid " + C.ink, borderRadius: 10, padding: "22px 22px 24px" }}>
+          <Kicker>{LANG === "ms" ? (strengthFallback ? "PENDEKATAN DENGAN SKOR TERTINGGI" : "KECENDERUNGAN UTAMA ANDA") : (strengthFallback ? "YOUR TOP STRENGTH" : "YOUR SIGNATURE STRENGTH") + (strengthList.length > 1 ? "S" : "")}</Kicker>
+          <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "8px 0 0" }}>
+            {tx("These are the approaches you tended to choose more often in this audit. They are resources you can use with intention, not fixed labels or proof of how skilled you are. Notice where they work well and when another approach might help.", "Ini ialah pendekatan yang lebih kerap anda pilih dalam penilaian ini. Anggaplah ia sebagai kekuatan yang boleh digunakan dengan lebih sedar, bukannya label tetap atau bukti keupayaan anda. Perhatikan keadaan yang sesuai untuk pendekatan tersebut dan bila cara lain mungkin lebih berkesan.")}
+            {LANG === "ms"
+              ? (strengthFallback ? " Tiada pendekatan mencapai skor 3 atau 4. Oleh itu, pendekatan dengan skor tertinggi dipaparkan di sini." : " Semua pendekatan yang mendapat skor 3 atau 4 dipaparkan di sini, bermula dengan skor tertinggi.")
+              : strengthFallback
+              ? " None of your levers reached the Signature band (3–4), so your highest-scoring " + (strengthList.length > 1 ? "levers are" : "lever is") + " shown here."
+              : " Every lever in your Signature band (3–4) is shown here, highest first."}
+          </p>
+          {strengthList.map(function (s, i) {
+            const d = DESCRIPTIONS[s.id];
+            return (
+              <div key={s.id} style={{ marginTop: 18, paddingTop: i === 0 ? 0 : 18, borderTop: i === 0 ? "none" : "1px solid " + C.hairline }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                  <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 24, color: C.ink }}>{s.name}</div>
+                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.green, flexShrink: 0 }}>{s.score}/{MAX_SCORE}</div>
+                </div>
+                <p style={{ fontFamily: BODY, fontSize: 14.5, color: C.muted, lineHeight: 1.55, margin: "8px 0 0" }}>{d[0]}</p>
+                <CoachLine label={tx("Your coaching review", "Ulasan untuk perkembangan anda")} text={COACH_STRENGTH[s.id][0]} />
+                <CoachLine label={tx("A useful stretch", "Perkara yang boleh dipertingkatkan")} text={COACH_STRENGTH[s.id][1]} />
+                <CoachLine label={tx("Try this", "Apa yang boleh dicuba")} text={COACH_STRENGTH[s.id][2]} />
+                <CoachLine label={tx("Reflect", "Untuk direnungkan")} text={COACH_STRENGTH[s.id][3]} italic />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ---- DEVELOPMENT TARGET ---- */}
+        <div style={{ background: C.tint, border: "1px solid " + C.green, borderRadius: 10, padding: "22px 22px 24px", marginTop: 22 }}>
+          <Kicker>{tx(focusShown.length > 1 ? "YOUR DEVELOPMENT FOCUS AREAS" : "YOUR DEVELOPMENT FOCUS", "FOKUS PEMBANGUNAN ANDA")}</Kicker>
+          <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.5, margin: "8px 0 0" }}>
+            {flatProfile
+              ? tx("All 11 of your levers scored " + minScore + ", so none stands out as less used: your choices were spread evenly. The two below are good places to start experimenting. They are not failings or deficits.", "Kesemua 11 pendekatan anda mendapat skor " + minScore + ", jadi tiada satu pun yang menonjol sebagai kurang kerap dipilih: pilihan anda tersebar secara sekata. Dua pendekatan di bawah sesuai untuk mula dicuba. Ia bukan kelemahan.")
+              : LANG === "ms"
+              ? (focusList.length > 1
+                ? "Ini ialah pendekatan yang kurang kerap anda pilih dalam penilaian ini. Skor rendah bukan bermakna anda lemah. Anggaplah pendekatan ini sebagai peluang untuk mencuba cara lain apabila berurusan dengan orang dan situasi yang berbeza."
+                : "Ini ialah pendekatan yang kurang kerap anda pilih dalam penilaian ini. Skor rendah bukan bermakna anda lemah. Anggaplah pendekatan ini sebagai peluang untuk mencuba cara lain apabila berurusan dengan orang dan situasi yang berbeza.")
+              : focusList.length > 1
+              ? "These are influence approaches you selected less often in the scenarios. They are not failings or deficits. Think of them as useful experiments to expand your options when influencing different people and situations."
+              : "This is an influence approach you selected less often in the scenarios. It is not a failing or a deficit. Think of it as a useful experiment to expand your options when influencing different people and situations."}
+            {!flatProfile && focusList.length > 1 ? tx(" These levers tied for your lowest score.", " Semua pendekatan ini mendapat skor terendah yang sama.") : ""}
+          </p>
+          {focusShown.map(function (f, i) {
+            return (
+              <div key={f.id} style={{ marginTop: 18, paddingTop: i === 0 ? 0 : 18, borderTop: i === 0 ? "none" : "1px solid " + C.frame }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                  <div style={{ fontFamily: HEAD, fontWeight: 700, textTransform: "uppercase", fontSize: 24, color: C.ink }}>{f.name}</div>
+                  <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 13, letterSpacing: "0.1em", color: C.muted, flexShrink: 0 }}>{FAMILY_NAME[f.group].toUpperCase()} · {f.score}/{MAX_SCORE}</div>
+                </div>
+                <p style={{ fontFamily: BODY, fontSize: 14.5, color: C.muted, lineHeight: 1.55, margin: "8px 0 0" }}>{GROWTH[f.id].what}</p>
+                <CoachLine label={tx("Your coaching review", "Ulasan untuk perkembangan anda")} text={COACH_FOCUS[f.id][0]} />
+                <CoachLine label={tx("Try this small experiment", "Cuba langkah kecil ini")} text={COACH_FOCUS[f.id][1]} />
+                <CoachLine label={tx("Reflect", "Untuk direnungkan")} text={COACH_FOCUS[f.id][2]} italic />
+              </div>
+            );
+          })}
+          <p style={{ fontFamily: BODY, fontSize: 12.5, color: C.muted, lineHeight: 1.5, margin: "16px 0 0" }}>
+            {(focusAllCore
+              ? tx("Core tactics build lasting commitment, not just compliance. ", "Pendekatan Teras membantu membina komitmen jangka panjang, bukan sekadar mendapatkan persetujuan. ")
+              : tx("Soft and Hard levers work best alongside the Core tactics, used thoughtfully and in proportion. ", "Pendekatan Lembut dan Keras lebih sesuai digunakan bersama pendekatan Teras, dengan pertimbangan yang teliti. "))
+              + (focusShown.length > 1 ? tx("Pick one of these as a useful place to experiment next.", "Pilih satu pendekatan untuk dicuba dalam situasi kerja anda yang seterusnya.") : tx("This is one useful place to experiment next.", "Cuba gunakan pendekatan ini dalam situasi kerja anda yang seterusnya."))}
+          </p>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22, marginTop: 32 }}>
+          <div>
+            <Kicker>{tx("MOST-USED LEVERS", "PENDEKATAN PALING KERAP DIPILIH")}</Kicker>
+            <p style={{ fontFamily: BODY, fontSize: 12, color: C.muted, margin: "8px 0 12px", lineHeight: 1.4 }}>{tx("Approaches you chose most often in this audit.", "Pendekatan yang paling kerap anda pilih dalam penilaian ini.")}</p>
+            {signature.map(function (s) { return <ListRow key={s.id} name={s.name} score={s.score} />; })}
           </div>
-          <CoachLine label={tx("Your coaching review", "Ulasan untuk perkembangan anda")} text={COACH_STRENGTH[offerTop.id][0]} />
+          <div>
+            <Kicker>{tx("LESS-USED LEVERS", "PENDEKATAN KURANG KERAP DIPILIH")}</Kicker>
+            <p style={{ fontFamily: BODY, fontSize: 12, color: C.muted, margin: "8px 0 12px", lineHeight: 1.4 }}>{tx("Approaches you chose less often in this audit.", "Pendekatan yang kurang kerap anda pilih dalam penilaian ini.")}</p>
+            {blind.map(function (s) { return <ListRow key={s.id} name={s.name} score={s.score} />; })}
+          </div>
+        </div>
+
+        <Rule style={{ margin: "34px 0 26px" }} />
+        <Kicker>{tx("READ YOUR PROFILE", "MEMAHAMI PROFIL ANDA")}</Kicker>
+        <div style={{ marginTop: 14 }}>
+          {lines.map(function (l, i) {
+            return (
+              <div key={i} style={{ display: "flex", gap: 12, marginBottom: 14 }}>
+                <span style={{ width: 7, height: 7, background: C.green, marginTop: 7, flexShrink: 0 }} />
+                <p style={{ fontFamily: BODY, fontSize: 15, color: C.ink, lineHeight: 1.55, margin: 0 }}>{l}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", border: "1px solid " + C.hairline, marginTop: 26 }}>
+          {["CORE", "SOFT", "HARD"].map(function (g, i) {
+            return (
+              <div key={g} style={{ padding: "16px 8px", textAlign: "center", borderLeft: i === 0 ? "none" : "1px solid " + C.hairline }}>
+                <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 11, letterSpacing: "0.2em", color: C.grey }}>{FAMILY_NAME[g].toUpperCase()}</div>
+                <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 26, color: means[g] === maxMean ? C.green : C.ink, marginTop: 4 }}>{means[g].toFixed(1)}</div>
+                <div style={{ fontFamily: BODY, fontSize: 10.5, color: C.muted, marginTop: 2 }}>{tx("avg", "purata")} / {MAX_SCORE}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ background: C.white, border: "1px solid " + C.hairline, borderRadius: 8, padding: "18px 20px", marginTop: 30 }}>
+          <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 12, letterSpacing: "0.18em", color: C.ink }}>{tx("INFLUENCE, NOT MANIPULATION", "MEMPENGARUHI, BUKAN MEMANIPULASI")}</div>
+          <p style={{ fontFamily: BODY, fontSize: 13, color: C.muted, lineHeight: 1.55, margin: "10px 0 0" }}>
+            {tx("These tactics are tools, not tricks. Use them only where your claim is true and the interest is genuinely shared — the aim is commitment freely given. Reserve Hard tactics for when they are legitimately warranted. This is a relative profile; best read alongside candid peer feedback.", "Taktik ini ialah cara untuk mendapatkan kerjasama, bukan helah memperdaya orang lain. Gunakannya secara jujur, dengan mengambil kira kepentingan semua pihak. Matlamatnya ialah komitmen yang diberikan secara sukarela. Gunakan pendekatan Keras hanya apabila benar-benar wajar. Baca profil ini bersama maklum balas yang jujur daripada rakan sekerja.")}
+          </p>
         </div>
       </div>
 
