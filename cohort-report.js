@@ -4,7 +4,7 @@
    - Group results only: no names, and no report for fewer than MIN_GROUP people.
    - The situations page needs the full-report content file (passed in as C). Without it,
      that page and the situation signals are left out.
-   Version 1.0 · November 2026 */
+   Version 1.1 · December 2026: research ratings from Yukl and Gardner (2020), as in the full report v1.8 */
 (function () {
   var MIN_GROUP = 5;
 
@@ -33,8 +33,19 @@
     ms: { builder: "Pembina Komitmen", connector: "Pembina Hubungan", driver: "Penggerak", engager: "Pengaruh Berasaskan Hubungan", strategist: "Ahli Strategi", dealmaker: "Perunding", adapter: "Fleksibel" }
   };
   var STYLE_ORDER = ["builder", "engager", "connector", "strategist", "adapter", "dealmaker", "driver"];
-  /* Research rating for winning commitment: Yukl (2013), Table 8-8 (same as the full report). */
-  var RATING = { rational: "High", consultation: "High", collaboration: "High", inspirational: "High", apprising: "Moderate", ingratiation: "Moderate", personal: "Moderate", exchange: "Moderate", pressure: "Low", legitimating: "Low", coalition: "Low to moderate" };
+  /* Research rating (general effectiveness): Yukl and Gardner (2020), Table 6-7, the same as the full report v1.8.
+     If the content file carries the knowledge bank, its ratings are used instead, so the two reports always match. */
+  var RATING = { rational: "High", consultation: "High", collaboration: "High", inspirational: "High", apprising: "High", ingratiation: "Moderate", exchange: "Moderate", personal: "Low to moderate", coalition: "Low to moderate", legitimating: "Low to moderate", pressure: "Low" };
+  var RANK = { "High": 0, "Moderate": 1, "Low to moderate": 2, "Low": 3 };
+  var BANKID = { rational_persuasion: "rational", inspirational_appeals: "inspirational", personal_appeals: "personal" };
+  function rating(id) {
+    var t = CC && CC.bank && CC.bank.tactics;
+    if (t) for (var i = 0; i < t.length; i++) {
+      var k = BANKID[t[i].id] || t[i].id, e = t[i].research && t[i].research.effectiveness;
+      if (k === id && RANK[e] !== undefined) return e;
+    }
+    return RATING[id];
+  }
   var RATING_MS = { "High": "Tinggi", "Moderate": "Sederhana", "Low to moderate": "Rendah–sederhana", "Low": "Rendah" };
   var COL = { CORE: "#1E7A38", SOFT: "#C98A1E", HARD: "#4169C8" };   // checked for colour-blind separation
 
@@ -65,10 +76,10 @@
     { id: "commit", levers: ["pressure", "legitimating", "coalition"], dir: "high", cut: "high", scen: ["commit", "pushback"],
       en: { t: "From Compliance to Commitment", s: "Influence without force", who: "Managers in fast-paced or compliance-heavy roles",
         covers: ["Moving from telling to engaging", "Handling resistance without pushing harder", "Coaching-style conversations", "When firmness helps, and when it costs goodwill"],
-        note: "Yukl (2013) rates pressure and legitimating low for winning commitment: at best, they get compliance." },
+        note: "Yukl and Gardner (2020) rate pressure low and legitimating only low to moderate. Used heavily, they tend to get compliance rather than real commitment." },
       ms: { t: "Daripada Pematuhan kepada Komitmen", s: "Mempengaruhi tanpa paksaan", who: "Pengurus dalam peranan yang pantas atau berat dengan pematuhan",
         covers: ["Beralih daripada mengarah kepada melibatkan", "Menangani penentangan tanpa mendesak lebih kuat", "Perbualan gaya bimbingan (coaching)", "Bila ketegasan membantu, dan bila ia menghakis muhibah"],
-        note: "Yukl (2013) menilai desakan dan merujuk autoriti rendah untuk mendapatkan komitmen: paling baik pun, ia menghasilkan pematuhan." } },
+        note: "Yukl dan Gardner (2020) menilai desakan rendah dan merujuk autoriti hanya rendah hingga sederhana. Jika terlalu kerap digunakan, ia lebih cenderung menghasilkan pematuhan berbanding komitmen sebenar." } },
     { id: "upward", levers: ["coalition"], dir: "low", cut: "hard", scen: ["boss", "change"], range: true,
       en: { t: "Influencing Upward and Across", s: "Stakeholder management", who: "Middle managers and people leading change",
         covers: ["Mapping stakeholders and what matters to them", "Preparing a case for senior decision-makers", "Building support for change, openly", "Choosing the right lever for each person"] },
@@ -377,7 +388,7 @@
       + '<div><div class="lab">' + x("Where the group’s choices went", "Pembahagian pilihan kumpulan") + "</div>"
       + stack(["CORE", "SOFT", "HARD"].map(function (f) { return [A.fam[f].share, COL[f], famName(f), "#fff"]; })).replace('class="stk"', 'class="stk split"')
       + legend(["CORE", "SOFT", "HARD"].map(function (f) { return [COL[f], famName(f) + " " + pc(A.fam[f].share) + " · " + x("avg ", "purata ") + f1(A.fam[f].avg)]; }))
-      + '<p class="small">' + x("Core levers are the ones most linked to genuine commitment in Yukl’s research. Soft levers draw on relationships. Hard levers rely on authority, deadlines or allies.", "Pendekatan Teras paling kerap dikaitkan dengan komitmen sebenar dalam kajian Yukl. Pendekatan Lembut bergantung pada hubungan. Pendekatan Keras bergantung pada autoriti, tarikh akhir atau sokongan pihak lain.") + "</p>"
+      + '<p class="small">' + x("Core levers are the five tactics Yukl and Gardner (2020) rate most effective. Soft levers draw on relationships. Hard levers rely on authority, deadlines or allies.", "Pendekatan Teras ialah lima taktik yang dinilai paling berkesan oleh Yukl dan Gardner (2020). Pendekatan Lembut bergantung pada hubungan. Pendekatan Keras bergantung pada autoriti, tarikh akhir atau sokongan pihak lain.") + "</p>"
       + '<div class="lab" style="margin-top:10px">' + x("How reliable are the profiles?", "Sejauh mana profil boleh dipercayai?") + "</div>"
       + [["100%", 0], ["90–99%", 1], ["80–89%", 2], ["70–79%", 3], [x("Under 70%", "Bawah 70%"), 4]].map(function (b) { return hbar(b[0], A.cons[b[1]], n, String(A.cons[b[1]]), b[1] <= 2 ? "#1E7A38" : "#9AA3AD"); }).join("")
       + '<p class="small" style="margin-top:6px">' + x("80% or above means a person’s choices agree with each other. Below 80% isn’t wrong: it is worth exploring in the debrief.", "80% atau lebih bermaksud pilihan seseorang selaras antara satu sama lain. Di bawah 80% tidak salah: ia wajar diteroka semasa sesi taklimat.") + "</p></div></div></section>");
@@ -386,8 +397,8 @@
     var lt = '<table class="t"><tr><th style="width:27%">' + x("Lever", "Pendekatan") + '</th><th style="width:14%">' + x("Research rating", "Penilaian kajian") + '</th><th style="width:21%">' + x("Group average (0–4)", "Purata kumpulan (0–4)") + '</th><th style="width:7%"></th><th>' + x("How often the group reaches for it", "Kekerapan kumpulan menggunakannya") + "</th></tr>";
     ["CORE", "SOFT", "HARD"].forEach(function (f) {
       lt += '<tr class="fam"><td colspan="5"><span class="sw" style="background:' + COL[f] + '"></span>' + famName(f).toUpperCase() + ' <span class="muted" style="font-family:Arial;font-weight:400;letter-spacing:0">' + x("average ", "purata ") + f1(A.fam[f].avg) + "</span></td></tr>";
-      ORDER.filter(function (id) { return FAM[id] === f; }).forEach(function (id) {
-        var l = A.lever[id], rt = (CC && CC.levers && CC.levers[id] && CC.levers[id].research && CC.levers[id].research[0]) || RATING[id];
+      ORDER.filter(function (id) { return FAM[id] === f; }).sort(function (a, b) { return RANK[rating(a)] - RANK[rating(b)] || ORDER.indexOf(a) - ORDER.indexOf(b); }).forEach(function (id) {
+        var l = A.lever[id], rt = rating(id);
         lt += '<tr><td class="n">' + esc(lname(id)) + '</td><td><span class="chip">' + esc(LG === "ms" ? RATING_MS[rt] : rt) + "</span></td><td>" + avgBar(l.avg, COL[f]) + '</td><td class="r">' + f1(l.avg) + "</td><td>"
           + stack([[l.rarely, DIST[0], x("Rarely (0–1)", "Jarang (0–1)")], [l.some, DIST[1], x("Sometimes (2)", "Kadang-kadang (2)")], [l.often, DIST[2], x("Often (3–4)", "Kerap (3–4)"), "#fff"]]) + "</td></tr>";
       });
@@ -395,7 +406,7 @@
     lt += "</table>";
     h.push('<section class="page"><div class="k">' + x("The 11 levers", "11 pendekatan") + "</div><h2>" + x("What the group reaches for", "Apa yang kumpulan ini gunakan") + '</h2><p class="lead">' + x("The group average shows the overall lean. The bar on the right shows the spread: an average of 2 can mean everyone sits in the middle, or that the group is split.", "Purata kumpulan menunjukkan kecenderungan keseluruhan. Bar di sebelah kanan menunjukkan taburannya: purata 2 boleh bermaksud semua orang di tengah, atau kumpulan itu berpecah.") + "</p>"
       + legend([[DIST[0], x("Rarely (score 0–1)", "Jarang (skor 0–1)")], [DIST[1], x("Sometimes (2)", "Kadang-kadang (2)")], [DIST[2], x("Often (3–4)", "Kerap (3–4)")]]) + lt
-      + '<p class="small" style="margin-top:8px">' + x("The line on each average bar marks 2, the balance point. Because every person’s 22 choices are shared out across the 11 levers, the scores always add up to 22: a high average on one lever means lower averages elsewhere. Scores show what people tend to reach for, not how skilled they are. Research rating: how often Yukl (2013, Table 8-8) found each tactic wins genuine commitment.", "Garisan pada setiap bar purata menandakan 2, titik seimbang. Oleh sebab 22 pilihan setiap orang dibahagikan antara 11 pendekatan, jumlah skor sentiasa 22: purata tinggi bagi satu pendekatan bermakna purata lebih rendah di tempat lain. Skor menunjukkan kecenderungan, bukan kemahiran. Penilaian kajian: sejauh mana Yukl (2013, Jadual 8-8) mendapati setiap taktik mendapatkan komitmen sebenar.") + "</p></section>");
+      + '<p class="small" style="margin-top:8px">' + x("The line on each average bar marks 2, the balance point. Because every person’s 22 choices are shared out across the 11 levers, the scores always add up to 22: a high average on one lever means lower averages elsewhere. Scores show what people tend to reach for, not how skilled they are. Research rating: how Yukl and Gardner (2020, Table 6-7) rate each tactic’s general effectiveness.", "Garisan pada setiap bar purata menandakan 2, titik seimbang. Oleh sebab 22 pilihan setiap orang dibahagikan antara 11 pendekatan, jumlah skor sentiasa 22: purata tinggi bagi satu pendekatan bermakna purata lebih rendah di tempat lain. Skor menunjukkan kecenderungan, bukan kemahiran. Penilaian kajian: penilaian Yukl dan Gardner (2020, Jadual 6-7) terhadap keberkesanan umum setiap taktik.") + "</p></section>");
 
     // 4 Situations and development focus
     var sit = "";
@@ -464,7 +475,7 @@
       + '<div class="step"><i>3</i><b>' + x("Coaching", "Bimbingan") + "</b>" + x("Over 2–3 months, to turn the training into habits on the job.", "Dalam tempoh 2–3 bulan, untuk menjadikan latihan sebagai kebiasaan di tempat kerja.") + "</div>"
       + '<div class="step"><i>4</i><b>' + x("Impact review", "Semakan impak") + "</b>" + x("3–6 months later: a manager or peer check on what has changed.", "3–6 bulan kemudian: semakan oleh pengurus atau rakan setugas tentang perubahan yang berlaku.") + "</div></div>"
       + '<div class="rules"><b>' + x("How to read this report", "Cara membaca laporan ini") + "</b><ul>"
-      + "<li>" + x("Based on GIG’s Influence Self-Audit, a development tool built on Gary Yukl’s 11 influence tactics (Yukl, 2013). It is not Yukl’s own research questionnaire.", "Berdasarkan Audit Kendiri Pengaruh GIG, alat pembangunan yang dibina atas 11 taktik pengaruh Gary Yukl (Yukl, 2013). Ia bukan soal selidik kajian Yukl sendiri.") + "</li>"
+      + "<li>" + x("Based on GIG’s Influence Self-Audit, a development tool built on Gary Yukl’s 11 influence tactics (Yukl and Gardner, 2020). It is not Yukl’s own research questionnaire.", "Berdasarkan Audit Kendiri Pengaruh GIG, alat pembangunan yang dibina atas 11 taktik pengaruh Gary Yukl (Yukl dan Gardner, 2020). Ia bukan soal selidik kajian Yukl sendiri.") + "</li>"
       + "<li>" + x("Scores show what people tend to reach for, not how skilled they are. Training recommendations follow GIG’s working guidelines and are best confirmed with a quick manager or peer check.", "Skor menunjukkan kecenderungan, bukan kemahiran. Cadangan latihan mengikut garis panduan kerja GIG dan sebaiknya disahkan dengan semakan ringkas oleh pengurus atau rakan setugas.") + "</li>"
       + "<li>" + x("Group results only. Individual reports belong to each participant, who decides whether to share theirs.", "Keputusan kumpulan sahaja. Laporan individu milik setiap peserta, yang memutuskan sama ada mahu berkongsi.") + "</li>"
       + "<li>" + x("Based on " + n + " participants", "Berdasarkan " + n + " peserta") + (exN ? x(" (" + exN + " repeat or older-version entries left out)", " (" + exN + " penyertaan berulang atau versi lama tidak diambil kira)") : "") + x(". Questions: enquiries@growthimpact.org.", ". Pertanyaan: enquiries@growthimpact.org.") + "</li>"
@@ -474,5 +485,5 @@
     return h.join("");
   }
 
-  window.GIGCohortReport = { build: build, analyse: analyse, prepare: prepare, MIN_GROUP: MIN_GROUP, version: "1.0" };
+  window.GIGCohortReport = { build: build, analyse: analyse, prepare: prepare, MIN_GROUP: MIN_GROUP, version: "1.1" };
 })();
