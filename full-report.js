@@ -281,6 +281,11 @@
         + '<p class="line"><b>' + x("Early warning signs.", "Tanda awal.") + '</b> ' + s.c.signs + '</p>' + (strengths.length >= 6 ? "" : research(s, strengths.length >= 5)) + "</div>";
     }
     function research(s, short) {
+      if (BANK && BKE[s.id]) {
+        var lv = BKE[s.id].research.effectiveness.toLowerCase(), pg = 7 + ORDER.indexOf(s.id);
+        return '<p class="line rs"><b>What the research says.</b> ' + (short ? "Rated " + lv + " for general effectiveness (Yukl and Gardner, 2020). More on p. " + pg + "."
+          : "Yukl and Gardner (2020) rate it " + lv + " for general effectiveness. Your full page on it, with your four choices and a next step, is p. " + pg + ".") + "</p>";
+      }
       var rs = s.c.research || C0.levers[s.id].research;
       if (short) return '<p class="line rs"><b>' + x("What the research says.", "Apa kata kajian.") + '</b> ' + x("Rated " + rs[0].toLowerCase() + " for winning commitment.", "Dinilai " + ({ "High": "tinggi", "Moderate": "sederhana", "Low to moderate": "rendah hingga sederhana", "Low": "rendah" }[rs[0]]) + " untuk mendapatkan komitmen.") + "</p>";
       var lvl = LG === "ms" ? { "High": "tinggi", "Moderate": "sederhana", "Low to moderate": "rendah hingga sederhana", "Low": "rendah" }[rs[0]] : rs[0].toLowerCase();
@@ -418,7 +423,7 @@
       + '<table class="gl"><tr><th style="width:24%">' + x("Lever", "Pendekatan") + "</th><th>" + x("What it means", "Maksudnya") + '</th><th style="width:34%">' + x("What it sounds like", "Contoh ayat") + "</th></tr>" + gl + "</table>" + scaleBox() + "</section>");
 
     // 2 Key findings: the whole report on one page (replaces the old "results at a glance" page)
-    var planPage = BANK ? 18 : mainShown.length + reserveShown.length === 1 ? 9 : 10;
+    var planPage = BANK ? 19 : mainShown.length + reserveShown.length === 1 ? 9 : 10;
     function pref(t) { return '<span class="kfp">' + x("p. ", "hlm. ") + t + "</span>"; }
     // Card header: label on the left, page reference (or legend) on the right.
     function kfHead(label, right, col) { return '<div class="kfh"><div class="lab"' + (col ? ' style="color:' + col + '"' : "") + ">" + label + "</div>" + (right || "") + "</div>"; }
@@ -437,7 +442,7 @@
     function kfLoops() {
       if (!loops || !loops.length) return "";
       var shown = loops.slice(0, 3);
-      return '<div class="kfc kfc-loop">' + kfHead(x("Choices that went in a circle", "Pilihan yang berpusing dalam bulatan") + " (" + loops.length + ")*", pref(BANK ? "6–16" : 4), "#9A6B1F") + '<div class="lps">'
+      return '<div class="kfc kfc-loop">' + kfHead(x("Choices that went in a circle", "Pilihan yang berpusing dalam bulatan") + " (" + loops.length + ")*", pref(BANK ? "7–17" : 4), "#9A6B1F") + '<div class="lps">'
         + shown.map(function (t) { return '<span class="lp">' + t.concat([t[0]]).map(function (id) { return esc(byId[id].short); }).join(" › ") + "</span>"; }).join("")
         + (loops.length > shown.length ? '<span class="lpm">' + x("+" + (loops.length - shown.length) + " more", "+" + (loops.length - shown.length) + " lagi") + "</span>" : "") + "</div>"
         + '<p class="kf-note">' + x("You chose the first lever over the second and the second over the third, but the third over the first. These levers probably feel close for you, so read their scores (marked * on your web) with care and discuss them in your debrief.",
@@ -449,12 +454,12 @@
     var kf = '<section class="page kf kf2' + (loops && loops.length ? " kf-loops" : "") + '"><div class="k">' + x("Your key findings", "Dapatan utama anda") + '</div><h2>' + x("Your influence at a glance", "Pengaruh anda sekilas pandang") + "</h2>"
       + '<p class="lead">' + esc(first) + x(", here are your 22 choices on one page. Each box shows the page where it is explained in full.", ", inilah 22 pilihan anda dalam satu halaman. Setiap kotak menunjukkan halaman penjelasan penuhnya.") + "</p>"
       // Row 1: web | style + numbers
-      + '<div class="kf-r1"><div class="kfc kfc-web">' + kfHead(x("Your influence web", "Carta pengaruh anda"), pref(BANK ? "6–16" : 4)) + '<div class="kf-web">' + radar(scored, 15, 13) + "</div>"
+      + '<div class="kf-r1"><div class="kfc kfc-web">' + kfHead(x("Your influence web", "Carta pengaruh anda"), pref(BANK ? "7–17" : 4)) + '<div class="kf-web">' + radar(scored, 15, 13) + "</div>"
       + '<p class="kf-note">' + x("Each spoke is one lever, scored 0–4: further out, used more. The dashed ring marks 2, the balance point. Scores show tendency, not ability.", "Setiap jejari ialah satu pendekatan, skor 0–4: semakin jauh, semakin kerap digunakan. Gelang putus-putus = 2, titik tengah. Skor menunjukkan kecenderungan, bukan kebolehan.") + "</p></div>"
       + '<div class="kf-col">'
       + '<div class="kfc kfc-style">' + kfHead(x("Your style", "Gaya anda"), pref(BANK ? 4 : 5)) + '<div class="kf-style"><div class="kf-badge">' + venn(style.key, true) + '</div><div><div class="kf-sname">' + esc(S.name) + '</div><div class="kf-shl">' + esc(S.headline) + "</div></div></div>"
       + '<p class="kf-big">' + S.big + "</p></div>"
-      + '<div class="kfc kfc-num">' + kfHead(x("Your numbers", "Angka anda"), pref(BANK ? "6–16" : 4))
+      + '<div class="kfc kfc-num">' + kfHead(x("Your numbers", "Angka anda"), pref(BANK ? "7–17" : 4))
       + '<div class="kf-mini"><div>' + gauge(pct) + "</div><p>" + (reliable ? x("<b>Reliable.</b> Your choices agree with each other " + pct + "% of the time.", "<b>Boleh dipercayai.</b> Pilihan anda selaras " + pct + "% daripada masa.") : x("<b>Worth exploring.</b> Below 80%, so treat this as a starting point to discuss with your facilitator.", "<b>Perlu diteliti.</b> Di bawah 80%, jadi anggap ini titik permulaan untuk dibincangkan bersama fasilitator.")) + "</p></div>"
       + '<div class="kf-row"><div class="kf-sub">' + x("Family averages (0–4)", "Purata kumpulan (0–4)") + '</div><div class="kf-fam">' + ["CORE", "SOFT", "HARD"].map(function (f) {
           var m = Math.round(famAvg[f] * 10) / 10;   // same bands as the free report: 2.4+ | 1.7–2.3 | below 1.7
@@ -465,8 +470,8 @@
       + "</div></div></div>"
       // Row 2: lean on | where to grow
       + '<div class="kf-r2" style="grid-template-columns:' + (leanTiles.length + 0.3) + "fr " + (Math.max(growTiles.length, 2) + 0.3) + 'fr">'
-      + '<div class="kfc kfc-lean">' + kfHead(x("What you lean on", "Pendekatan yang biasa anda guna"), pref(BANK ? "6–16" : 7), "#2E8B47") + '<div class="kf-tg" style="grid-template-columns:repeat(' + leanTiles.length + ',1fr)">' + leanTiles.map(function (s) { return bigTile(s, ""); }).join("") + "</div></div>"
-      + '<div class="kfc kfc-grow">' + kfHead(x("Where to grow", "Ruang untuk berkembang"), pref(BANK ? "6–16" : 8)) + '<div class="kf-tg" style="grid-template-columns:repeat(' + growTiles.length + ',1fr)">' + growTiles.map(function (g) { return bigTile(g[0], g[1]); }).join("") + "</div></div></div>"
+      + '<div class="kfc kfc-lean">' + kfHead(x("What you lean on", "Pendekatan yang biasa anda guna"), pref(BANK ? 6 : 7), "#2E8B47") + '<div class="kf-tg" style="grid-template-columns:repeat(' + leanTiles.length + ',1fr)">' + leanTiles.map(function (s) { return bigTile(s, ""); }).join("") + "</div></div>"
+      + '<div class="kfc kfc-grow">' + kfHead(x("Where to grow", "Ruang untuk berkembang"), pref(BANK ? "7–17" : 8)) + '<div class="kf-tg" style="grid-template-columns:repeat(' + growTiles.length + ',1fr)">' + growTiles.map(function (g) { return bigTile(g[0], g[1]); }).join("") + "</div></div></div>"
       // Row 3: situations
       + '<div class="kfc kfc-sit">' + kfHead(x("Where your style fits", "Kesesuaian gaya anda") + pref(BANK ? 5 : 6), legend) + '<div class="kf-sits">' + fits.map(sitIcon).join("") + "</div></div>"
       // Row 4: next step
@@ -512,7 +517,8 @@
       + '</div><p class="small" style="margin:6px 0 0">' + x("These are tendencies based on the choices you made in this audit, not predictions. Under pressure, most people fall back on their most practised approach, which is why your top-scoring levers show up most often here.", "Ini ialah kecenderungan berdasarkan pilihan anda dalam audit ini, bukan ramalan. Apabila tertekan, kebanyakan orang kembali kepada pendekatan yang paling biasa mereka gunakan, sebab itu pendekatan dengan skor tertinggi anda paling kerap muncul di sini.") + "</p></section>");
 
 
-    // 6–16 Lever pages (preview, English only): one page per lever, from the Yukl knowledge bank (C0.bank)
+    var leverAt = h.length;
+    // 7–17 Lever pages (English only): one page per lever, from the Yukl knowledge bank (C0.bank)
     if (BANK) {
       var BK = {}; C0.bank.tactics.forEach(function (t) { BK[BANKID[t.id] || t.id] = t; });
       var CONTRASTS = (C0.bank.contrast_rules || []).map(function (r) { return { a: BANKID[r.a] || r.a, b: BANKID[r.b] || r.b, d: r.distinction }; });
@@ -545,7 +551,7 @@
       var FAMCOUNT = { CORE: 5, SOFT: 3, HARD: 3 }, famPos = { CORE: 0, SOFT: 0, HARD: 0 };
       var RATE_STEPS = ["Low", "Low to moderate", "Moderate", "High"];
       var leverPageNo = {}, usedPair = {};
-      ORDER.forEach(function (id, i) { leverPageNo[id] = 6 + i; });
+      ORDER.forEach(function (id, i) { leverPageNo[id] = 7 + i; });
 
       ORDER.forEach(function (id) {
         var s = byId[id], b = BK[id], R = b.research, RC = b.report_content;
@@ -629,9 +635,10 @@
 
     // 6 Strengths
     var n = strengths.length;
-    if (!BANK) h.push('<section class="page' + (n >= 4 ? " compact" : "") + (n >= 6 ? " compact6" : "") + '"><div class="k">' + x("Your signature strengths", "Kecenderungan utama anda") + '</div><h2>' + x("Your strengths and their shadow side", "Kekuatan anda dan sisi berlebihannya") + '</h2><p class="lead" style="margin-bottom:8px">'
+    var strengthsPage = ('<section class="page' + (n >= 4 ? " compact" : "") + (n >= 6 ? " compact6" : "") + '"><div class="k">' + x("Your signature strengths", "Kecenderungan utama anda") + '</div><h2>' + x("Your strengths and their shadow side", "Kekuatan anda dan sisi berlebihannya") + '</h2><p class="lead" style="margin-bottom:8px">'
       + (strengths[0].score >= 3 ? esc(first) + x(", you have " + (n === 1 ? "one signature strength" : n + " signature strengths") + (n >= 5 ? ", more than most people" : "") + ". ", ", anda mempunyai " + (n === 1 ? "satu kecenderungan utama" : n + " kecenderungan utama") + (n >= 5 ? ", lebih daripada kebanyakan orang" : "") + ". ") : esc(first) + x(", none of your levers reached the Signature band (3–4), so your highest-scoring levers are shown here. ", ", tiada pendekatan anda mencapai tahap Kecenderungan Utama (3–4), jadi pendekatan dengan skor tertinggi anda dipaparkan di sini. "))
       + x("The marker shows how often you chose each one: the further right, the more it is worth watching for the overplayed version.", "Penanda menunjukkan kekerapan anda memilih setiap satu: semakin ke kanan, semakin wajar anda berwaspada terhadap penggunaan berlebihan.") + "</p>" + strengths.slice(0, 6).map(strengthCard).join("") + "</section>");
+    if (BANK) h.splice(leverAt, 0, strengthsPage); else h.push(strengthsPage);
 
     // 7 Development focus
     var lensJoin = !BANK && mainShown.length + reserveShown.length === 1;
